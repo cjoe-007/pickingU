@@ -1,0 +1,4 @@
+<resources>
+    <!-- Base para la Activity; el color real lo aplica Compose (PickuTheme). -->
+    <style name="Theme.PickU" parent="Theme.Material3.DayNight.NoActionBar" />
+</resources>

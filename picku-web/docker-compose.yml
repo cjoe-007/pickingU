@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: picku-db
+    environment:
+      POSTGRES_DB: picku
+      POSTGRES_USER: picku
+      POSTGRES_PASSWORD: picku
+    ports:
+      - "5432:5432"
+    volumes:
+      - picku-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U picku -d picku"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    container_name: picku-api
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/picku
+      DB_USER: picku
+      DB_PASSWORD: picku
+      JWT_SECRET: dev-secret-change-me-please-min-32-bytes-0123456789
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: Admin123*
+      CORS_ORIGINS: http://localhost:4200
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    container_name: picku-web-ui
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+
+volumes:
+  picku-db:
