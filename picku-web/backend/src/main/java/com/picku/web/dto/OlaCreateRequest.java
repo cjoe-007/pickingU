@@ -4,5 +4,5 @@ import jakarta.validation.constraints.NotBlank;
 
 public record OlaCreateRequest(
         @NotBlank String codigo,
-        String metodo) {
+        Integer margenDesequilibrio) {
 }

@@ -8,12 +8,13 @@ import java.util.Optional;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
-    Optional<Pedido> findByNumeroOrden(String numeroOrden);
+    List<Pedido> findByEmpresaIdOrderByCreadoEnDesc(Long empresaId);
 
-    List<Pedido> findByOlaIsNull();
+    Optional<Pedido> findByIdAndEmpresaId(Long id, Long empresaId);
 
-    List<Pedido> findByOlaId(Long olaId);
+    Optional<Pedido> findByEmpresaIdAndNumeroFactura(Long empresaId, String numeroFactura);
 
-    /** Órdenes listas para empacar: completadas o parciales y aún sin empacar. */
-    List<Pedido> findByEstadoInAndEmpacadoEnIsNull(List<String> estados);
+    List<Pedido> findByEmpresaIdAndEstadoOrderByCreadoEnDesc(Long empresaId, String estado);
+
+    List<Pedido> findByEmpresaIdAndEstadoInOrderByCreadoEnDesc(Long empresaId, List<String> estados);
 }

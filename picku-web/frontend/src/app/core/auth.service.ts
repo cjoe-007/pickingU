@@ -21,6 +21,10 @@ export class AuthService {
       }));
   }
 
+  cambiarPassword(actual: string, nueva: string): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/auth/cambiar-password`, { actual, nueva });
+  }
+
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -37,5 +41,10 @@ export class AuthService {
 
   get isLoggedIn(): boolean {
     return !!this.token;
+  }
+
+  tieneRol(...roles: string[]): boolean {
+    const perfiles = this.user?.perfiles ?? [];
+    return roles.some((r) => perfiles.includes(r));
   }
 }

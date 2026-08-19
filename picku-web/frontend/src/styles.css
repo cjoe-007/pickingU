@@ -81,5 +81,7 @@ th { color: var(--text-soft); font-weight: 600; }
 .alert { padding: 10px 14px; border-radius: 8px; font-size: 14px; margin: 10px 0; }
 .alert.error { background: rgba(220, 38, 38, .12); color: var(--danger); }
 .alert.ok { background: rgba(22, 163, 74, .12); color: var(--ok); }
+.alert.warn { background: rgba(245, 158, 11, .16); color: #b45309; }
+:root[data-theme="dark"] .alert.warn { color: var(--accent); }
 
 .muted { color: var(--text-soft); font-size: 13px; }

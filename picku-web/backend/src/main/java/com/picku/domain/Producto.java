@@ -16,33 +16,30 @@ public class Producto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 40)
-    private String sku;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "empresa_id")
+    private Empresa empresa;
 
-    @Column(name = "codigo_barras", unique = true, length = 64)
+    @Column(name = "codigo_barras", nullable = false, length = 64)
     private String codigoBarras;
 
     @Column(nullable = false, length = 200)
-    private String descripcion;
+    private String nombre;
 
-    @Column(name = "unidad_medida", nullable = false, length = 15)
-    private String unidadMedida = "UND";
+    @Column(name = "peso_gr")
+    private BigDecimal pesoGr;
 
-    @Column(name = "peso_unitario_gr")
-    private BigDecimal pesoUnitarioGr;
+    @Column(name = "alto_cm")
+    private BigDecimal altoCm;
 
-    @Column(name = "largo_mm")
-    private BigDecimal largoMm;
+    @Column(name = "ancho_cm")
+    private BigDecimal anchoCm;
 
-    @Column(name = "ancho_mm")
-    private BigDecimal anchoMm;
+    @Column(name = "largo_cm")
+    private BigDecimal largoCm;
 
-    @Column(name = "alto_mm")
-    private BigDecimal altoMm;
-
-    /** Cuántas unidades caben en una gaveta (capacidad física). Null = sin definir. */
-    @Column(name = "unidades_por_gaveta")
-    private Integer unidadesPorGaveta;
+    @Column(name = "volumen_cm3")
+    private BigDecimal volumenCm3;
 
     @Column(nullable = false)
     private boolean activo = true;

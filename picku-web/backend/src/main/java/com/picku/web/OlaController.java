@@ -1,8 +1,7 @@
 package com.picku.web;
 
-import com.picku.domain.Usuario;
 import com.picku.repository.UsuarioRepository;
-import com.picku.service.AsignacionService;
+import com.picku.security.EmpresaActual;
 import com.picku.service.OlaService;
 import com.picku.web.dto.*;
 import jakarta.validation.Valid;
@@ -18,62 +17,59 @@ import java.util.List;
 public class OlaController {
 
     private final OlaService olaService;
-    private final AsignacionService asignacionService;
     private final UsuarioRepository usuarioRepository;
+    private final EmpresaActual empresaActual;
 
-    public OlaController(OlaService olaService,
-                         AsignacionService asignacionService,
-                         UsuarioRepository usuarioRepository) {
+    public OlaController(OlaService olaService, UsuarioRepository usuarioRepository, EmpresaActual empresaActual) {
         this.olaService = olaService;
-        this.asignacionService = asignacionService;
         this.usuarioRepository = usuarioRepository;
+        this.empresaActual = empresaActual;
     }
 
     @PostMapping
     public OlaResponse crear(@Valid @RequestBody OlaCreateRequest req, Authentication auth) {
-        Usuario u = usuarioRepository.findByUsername(auth.getName()).orElseThrow();
-        return olaService.crear(req, u);
+        Long actorId = usuarioRepository.findByUsername(auth.getName()).orElseThrow().getId();
+        return olaService.crear(empresaActual.id(auth), actorId, req);
     }
 
     @GetMapping
-    public List<OlaResponse> listar() {
-        return olaService.listar();
+    public List<OlaResponse> listar(Authentication auth) {
+        return olaService.listar(empresaActual.id(auth));
+    }
+
+    @GetMapping("/pendientes")
+    public List<PendientePedidoResponse> pendientes(Authentication auth) {
+        return olaService.pendientes(empresaActual.id(auth));
     }
 
     @GetMapping("/{id}")
-    public OlaResponse obtener(@PathVariable Long id) {
-        return olaService.obtener(id);
+    public OlaDetailResponse obtener(@PathVariable Long id, Authentication auth) {
+        return olaService.obtener(empresaActual.id(auth), id);
     }
 
-    @PostMapping("/{id}/pedidos")
-    public OlaResponse asignarPedidos(@PathVariable Long id, @Valid @RequestBody AsignarPedidosRequest req) {
-        olaService.asignarPedidos(id, req.pedidoIds());
-        return olaService.obtener(id);
+    @PutMapping("/{id}/pickeadores")
+    public OlaDetailResponse setPickeadores(@PathVariable Long id,
+                                            @RequestBody PickeadoresRequest req,
+                                            Authentication auth) {
+        return olaService.setPickeadores(empresaActual.id(auth), id, req.pickeadorIds());
     }
 
-    @PostMapping("/{id}/lineas")
-    public LineaResponse crearLinea(@PathVariable Long id, @Valid @RequestBody LineaCreateRequest req) {
-        return olaService.crearLinea(id, req);
+    @PostMapping("/{id}/asignar")
+    public AsignacionResultado asignar(@PathVariable Long id,
+                                       @Valid @RequestBody AsignarRequest req,
+                                       Authentication auth) {
+        Long actorId = usuarioRepository.findByUsername(auth.getName()).orElseThrow().getId();
+        return olaService.asignarManual(empresaActual.id(auth), actorId, id, req.pedidoId(), req.pickeadorId());
     }
 
-    @PostMapping("/{id}/matricula")
-    public OlaResponse matricular(@PathVariable Long id, @Valid @RequestBody MatriculaRequest req) {
-        olaService.matricular(id, req);
-        return olaService.obtener(id);
+    @PostMapping("/{id}/asignar-automatico")
+    public List<CargaPickeador> asignarAutomatico(@PathVariable Long id, Authentication auth) {
+        Long actorId = usuarioRepository.findByUsername(auth.getName()).orElseThrow().getId();
+        return olaService.asignarAutomatico(empresaActual.id(auth), actorId, id);
     }
 
-    @PostMapping("/{id}/liberar")
-    public OlaResponse liberar(@PathVariable Long id) {
-        olaService.liberar(id);
-        return olaService.obtener(id);
-    }
-
-    /** Asigna un pesador a una línea de la ola y le envía una notificación. */
-    @PostMapping("/{id}/lineas/{lineaId}/pesador")
-    public OlaResponse asignarPesador(@PathVariable Long id,
-                                      @PathVariable Long lineaId,
-                                      @Valid @RequestBody AsignarPesadorRequest req) {
-        asignacionService.asignarPesador(id, lineaId, req.pesadorId());
-        return olaService.obtener(id);
+    @DeleteMapping("/{id}/asignaciones/{asignacionId}")
+    public void desasignar(@PathVariable Long id, @PathVariable Long asignacionId, Authentication auth) {
+        olaService.desasignar(empresaActual.id(auth), asignacionId);
     }
 }

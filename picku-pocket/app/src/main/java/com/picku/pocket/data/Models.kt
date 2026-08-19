@@ -6,7 +6,8 @@ data class UsuarioDto(
     val id: Long,
     val username: String,
     val nombreCompleto: String,
-    val temaPref: String?,
+    val empresaId: Long,
+    val empresaNombre: String,
     val perfiles: List<String>,
 )
 
@@ -17,55 +18,35 @@ data class LoginResponse(
     val usuario: UsuarioDto,
 )
 
-data class LineaAsignada(
-    val id: Long,
-    val numero: Int,
-    val tipo: String,
-    val olaId: Long,
-    val olaCodigo: String,
+/** Un pedido asignado al pickeador. */
+data class PickeadorPedido(
+    val pedidoId: Long,
+    val numeroFactura: String,
+    val cliente: String?,
     val estado: String,
-    val totalOrdenes: Int,
+    val items: Int,
+    val pendientes: Int,
+    val cajaNombre: String?,
 )
 
-data class PickingOrden(
+/** Un producto del recorrido (wizard). */
+data class WizardItem(
     val pedidoDetalleId: Long,
-    val numeroOrden: String,
-    val numeroPosicion: Int,
-    val cantidadSolicitada: Double,
+    val codigoBarras: String,
+    val nombre: String,
+    val cantidad: Double,
     val cantidadPickeada: Double,
     val estado: String,
+    val lineaNumero: Int?,
+    val posicionNumero: Int?,
 )
 
-data class PickingItem(
-    val productoId: Long,
-    val sku: String,
-    val codigoBarras: String?,
-    val descripcion: String,
-    val cantidadTotal: Double,
-    val cantidadPendiente: Double,
-    val ordenes: List<PickingOrden>,
-)
+data class PickRequest(val pedidoDetalleId: Long, val codigoBarras: String)
 
-data class PickRequest(
-    val pedidoDetalleId: Long,
-    val cantidad: Double,
-    val pesoFisicoGr: Double? = null,
-    val estado: String? = null,
-)
+data class FaltanteRequest(val pedidoDetalleId: Long, val cantidadEncontrada: Double? = null)
 
 data class PickResultado(
     val pedidoDetalleId: Long,
-    val cantidadPickeada: Double,
-    val estado: String,
-    val resultadoPeso: String?,
-)
-
-data class Notificacion(
-    val id: Long,
-    val tipo: String,
-    val titulo: String,
-    val mensaje: String,
-    val referenciaId: Long?,
-    val leida: Boolean,
-    val creadoEn: String?,
+    val estadoProducto: String,
+    val pedidoEstado: String,
 )

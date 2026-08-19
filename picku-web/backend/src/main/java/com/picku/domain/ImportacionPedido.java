@@ -17,8 +17,9 @@ public class ImportacionPedido {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 15)
-    private String fuente = "EXCEL";
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "empresa_id")
+    private Empresa empresa;
 
     @Column(length = 255)
     private String archivo;

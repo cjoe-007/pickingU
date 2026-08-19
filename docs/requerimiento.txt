@@ -1,0 +1,430 @@
+# Requerimientos funcionales – Sistema de Picking U Multiempresa
+
+Continuemos con los requerimientos del proyecto:
+
+## 1. Arquitectura multiempresa
+
+	El sistema debe diseñarse desde el inicio como una plataforma **multiempresa**.
+
+	Toda la información debe estar relacionada con una tabla principal de **Empresas**, de manera que cada empresa tenga su propio espacio de trabajo y pueda gestionar únicamente su propia información.
+
+	La primera empresa que se utilizará para iniciar el proyecto será:
+
+	**Empresa 1**
+
+	El sistema deberá permitir que, posteriormente, se incorporen nuevas empresas sin necesidad de modificar la estructura principal de la aplicación.
+
+	Cada empresa deberá manejar de forma independiente:
+
+	* Usuarios.
+	* Productos.
+	* Líneas de picking.
+	* Posiciones.
+	* Matriculación de productos.
+	* Cajas.
+	* Pedidos o facturas.
+	* Olas de picking.
+	* Pickeadores.
+	* Pesadores.
+	* Historial de operaciones.
+
+	Un usuario de una empresa no deberá poder visualizar ni modificar información perteneciente a otra empresa.
+
+	---
+
+# 2. Módulo de usuarios
+
+	Se debe agregar un módulo para la administración de usuarios.
+
+	El usuario con rol **Administrador (Admin)** podrá crear, editar, activar, desactivar y administrar usuarios.
+
+	Los roles iniciales serán:
+
+	* **Admin:** acceso completo al sistema y a la configuración.
+	* **Matriculador:** podrá realizar la configuración operativa y matriculación de productos.
+	* **Pickeador:** encargado de realizar el picking de los pedidos asignados.
+	* **Pesador:** encargado de pesar y validar los pedidos preparados.
+
+	Los permisos deberán estar relacionados con el rol de cada usuario.
+
+	---
+
+# 3. Módulo de configuración bosuqejo1.PNG
+
+	La configuración actual debe modificarse, ya que actualmente todo el proceso parte de la carga del Excel de productos.
+
+	La nueva lógica debe ser que la **configuración inicial del almacén se realice antes de cargar los pedidos**.
+
+	Debe existir un módulo denominado **Configuración**, que será uno de los primeros pasos para poner en funcionamiento una empresa.
+
+	Este módulo estará dividido en diferentes pantallas CRUD.
+
+		### 3.1. Número de líneas
+
+		Aquí se crearán las **líneas de picking** que serán utilizadas físicamente para colocar los productos.
+
+		Por ejemplo:
+
+		* Línea 1
+		* Línea 2
+		* Línea 3
+		* Línea 4
+
+		Puede ser un pantalla de rango 1 a la n líneas
+
+		El sistema deberá permitir crear desde **una sola línea hasta la cantidad que la empresa necesite**.
+
+		Esta configuración podrá ser realizada por:
+
+		* Admin.
+		* Matriculador.
+
+		### 3.2. Posiciones de las líneas
+
+		Aquí se configurarán las **posiciones físicas** donde estarán ubicadas las gavetas que contienen los productos.
+
+		La numeración comenzará desde la posición 1 y podrá continuar hasta la cantidad que se necesite.
+
+		Por ejemplo:
+
+		* Posición 1
+		* Posición 2
+		* Posición 3
+		* Posición 4
+		* etc.
+
+		También será válido que una línea tenga solamente una posición.
+		
+		Puede ser un pantalla de rango 1 a la n posición
+
+		Esta configuración podrá ser realizada por:
+
+		* Admin.
+		* Matriculador.
+
+		### 3.3. Productos
+
+		Los productos podrán ingresarse de dos formas:
+
+		* Carga mediante archivo Excel.
+		* Registro manual.
+
+		Los productos deberán contener los campos que ya se definieron anteriormente, incluyendo la información necesaria para posteriormente realizar el picking y calcular el tamaño de caja requerido.
+
+		Esta funcionalidad podrá ser utilizada por:
+
+		* Admin.
+		* Matriculador.
+
+		### 3.4. Matriculación de líneas
+
+		En esta sección se deberá seleccionar una línea previamente creada y asignar los productos a las posiciones físicas correspondientes.
+
+		Por ejemplo:
+
+		**Línea 1**
+
+		* Posición 1 → Producto A
+		* Posición 2 → Producto B
+		* Posición 3 → Producto C
+		* Posición 4 → Producto D
+
+		El objetivo es que cada producto tenga una **ubicación física definida**, que posteriormente será utilizada por el pickeador durante el recorrido.
+
+		Esta funcionalidad podrá ser utilizada por:
+
+		* Admin.
+		* Matriculador.
+
+		### 3.5. Cajas
+
+		Aquí se configurarán las diferentes cajas disponibles para realizar el empaquetado de los pedidos.
+
+		Cada caja deberá tener registradas sus dimensiones, por ejemplo:
+
+		* Largo.
+		* Ancho.
+		* Alto.
+
+		A partir de estas dimensiones el sistema podrá calcular su volumen.
+
+		El Admin o Matriculador podrá crear diferentes tipos de cajas, por ejemplo:
+
+		* Caja A.
+		* Caja B.
+		* Caja C.
+
+		Estas cajas serán las que posteriormente el sistema asignará a cada pedido.
+
+		---
+
+# 4. Carga de pedidos o facturas bosquejo2.png
+
+	Una vez realizada la configuración inicial del almacén, el **Admin o Matriculador** podrá cargar el archivo Excel correspondiente a las facturas o pedidos.
+
+	Ejemplo:
+
+	**Pedido/Factura N.º 123564**
+
+	**Pedido/Factura N.º 789465**
+
+	El archivo deberá contener la información necesaria para identificar los pedidos y los productos que pertenecen a cada uno.
+
+	---
+
+		## 4.1. Cálculo automático de la caja
+
+		Una vez cargados los pedidos, el sistema deberá determinar automáticamente qué tipo de caja necesita cada pedido.
+
+		Para esto se deberá utilizar el volumen de los productos, considerando las dimensiones registradas para cada producto.
+
+		La opción recomendada es trabajar principalmente con **volumen (cm³)** o puede ser por litros escoge la mejor opción, si es volumen es decir:
+
+		**Largo × Ancho × Alto**
+
+		Sin embargo, no debería utilizarse únicamente la suma de volúmenes, ya que en la realidad los productos tienen diferentes formas y no siempre se pueden acomodar perfectamente.
+
+		Por lo tanto, inicialmente se puede utilizar el volumen como criterio de cálculo y posteriormente mejorar el algoritmo para considerar la forma de distribución de los productos dentro de la caja.
+
+		El resultado podría ser, por ejemplo:
+
+		| Pedido/Factura | Caja asignada |
+		| -------------- | ------------- |
+		| 123564         | Caja A        |
+		| 789465         | Caja B        |
+
+		La caja asignada deberá quedar asociada al pedido para que posteriormente el pickeador pueda visualizarla en la aplicación.
+
+		---
+
+# 5. Configuración de pickeadores y creación de la ola
+
+	El Admin o Matriculador deberá poder indicar cuántos pickeadores estarán activos para una determinada **ola de picking**.
+
+	Por ejemplo:
+
+	**Ola 001**
+
+	Pickeadores activos:
+
+	* Pickeador 1
+	* Pickeador 2
+	* Pickeador 3
+	* Pickeador 4
+
+	El sistema deberá utilizar esta información para realizar la distribución de los pedidos.
+
+	---
+
+# 6. Asignación de pedidos a los pickeadores
+
+	Una vez cargados los pedidos y definidos los pickeadores activos, el Admin o Matriculador podrá asignar los pedidos.
+
+	La asignación tendrá dos modalidades:
+
+		## 6.1. Asignación manual
+
+		El Admin o Matriculador podrá seleccionar:
+
+		* Pickeador.
+		* Pedido o factura.
+
+		Y asignar manualmente cada pedido.
+
+		Sin embargo, el sistema deberá controlar la cantidad de productos asignados a cada pickeador.
+
+		### Ejemplo
+
+		Supongamos:
+
+		* Pickeador 1 → 100 productos.
+		* Pickeador 2 → 70 productos.
+		* Pickeador 3 → 80 productos.
+
+		Se establecerá un margen configurable, inicialmente de **10 productos de diferencia**.
+
+		El sistema deberá mostrar una alerta cuando la nueva asignación genere un desequilibrio superior al margen establecido.
+
+		Por ejemplo, si se intenta asignar otro pedido al Pickeador 1 y esto genera una diferencia considerable respecto a los demás, el sistema deberá mostrar un mensaje indicando que existen otros pickeadores con menor cantidad de productos pendientes.
+
+		También deberá presentar una sugerencia de los pickeadores que podrían recibir el pedido.
+
+		### Consideración importante
+
+		El sistema debe considerar que **los pedidos/facturas no pueden dividirse entre diferentes pickeadores**.
+
+		Por ejemplo:
+
+		* Pickeador 1 → Factura de 100 productos.
+		* Pickeador 2 → Varias facturas que suman 70 productos.
+
+		No se debe intentar dividir la factura de 100 productos para equilibrar la carga.
+
+		Cada pedido o factura debe permanecer asignado a un solo pickeador.
+
+		Por lo tanto, el sistema deberá buscar el mejor equilibrio posible **respetando la integridad de cada pedido**.
+
+		---
+
+		## 6.2. Asignación automática
+
+		En esta modalidad, el sistema deberá distribuir automáticamente los pedidos entre los pickeadores activos.
+
+		El objetivo será conseguir una distribución lo más equilibrada posible en cuanto a **cantidad de productos a pickear**.
+
+		Por ejemplo, si existen:
+
+		* 4 pickeadores.
+		* 400 productos en total.
+
+		El sistema debería intentar distribuir aproximadamente:
+
+		* Pickeador 1 → 100 productos.
+		* Pickeador 2 → 100 productos.
+		* Pickeador 3 → 100 productos.
+		* Pickeador 4 → 100 productos.
+
+		Sin embargo, deberá respetarse siempre la regla de que **un pedido/factura debe ser procesado completamente por un solo pickeador**.
+
+		Por lo tanto, el algoritmo deberá buscar la combinación de pedidos que genere la distribución más equilibrada posible.
+
+		---
+
+# 7. Aplicación del Pickeador (Pocket)
+
+	El pickeador tendrá una aplicación donde podrá visualizar los pedidos que le fueron asignados.
+
+	Para cada pedido deberá visualizar:
+
+	* Número de pedido o factura.
+	* Productos que debe recoger.
+	* Cantidad de cada producto.
+	* Ubicación física del producto.
+	* Línea.
+	* Posición.
+	* Caja asignada.
+
+	La aplicación deberá funcionar como un **Wizard de picking**, guiando al pickeador paso a paso durante el recorrido.
+
+	---
+
+		## 7.1. Recorrido de picking
+
+		El sistema deberá mostrar al pickeador la ubicación donde debe dirigirse para recoger cada producto.
+
+		Por ejemplo:
+
+		**Producto:** ABC123
+		**Línea:** 1
+		**Posición:** 25
+		**Cantidad:** 3 unidades
+
+		El pickeador se dirigirá físicamente a esa ubicación y recogerá el producto.
+
+		---
+
+		## 7.2. Escaneo del producto
+
+		Al llegar a la ubicación, el pickeador deberá escanear el código de barras del producto.
+
+		El escaneo servirá como confirmación de que:
+
+		1. Se llegó a la ubicación correspondiente.
+		2. Se identificó correctamente el producto.
+		3. El producto fue ingresado a la caja correspondiente.
+
+		Una vez confirmado el escaneo, el sistema deberá avanzar al siguiente producto o asu vez al siguiente pedido o factura.
+
+		---
+
+# 8. Productos faltantes
+
+	Si el pickeador no encuentra un producto, por ejemplo porque:
+
+	* Se agotó el inventario.
+	* El producto no está físicamente en la posición indicada.
+	* Existe algún problema con la ubicación.
+
+	Deberá existir una opción para indicar que el producto está **faltante**.
+
+	El sistema deberá permitir continuar con el resto del pedido.
+
+	El pedido quedará marcado como:
+
+	**INCOMPLETO**
+
+	Y deberá quedar registrado qué producto y qué cantidad quedaron pendientes.
+
+	Por ejemplo:
+
+	**Pedido 123564 — INCOMPLETO**
+
+	* Producto A → 2 unidades encontradas.
+	* Producto B → 1 unidad encontrada.
+	* Producto C → 3 unidades faltantes.
+
+	Este pedido deberá quedar posteriormente disponible para que el pesador pueda identificarlo y revisarlo.
+
+	---
+
+# 9. Módulo de pesaje
+
+	Una vez que el pickeador termine el pedido, este pasará al proceso de pesaje.
+
+	El **Pesador** deberá ingresar en la aplicación web el peso real del pedido preparado.
+
+	El sistema deberá comparar:
+
+	**Peso esperado / calculado**
+
+	vs.
+
+	**Peso real ingresado por el pesador**
+
+	Esto permitirá validar que el pedido preparado sea consistente con los productos que deberían estar dentro de la caja.
+
+	El sistema deberá mostrar claramente si el peso coincide o si existe una diferencia que requiera revisión.
+
+	---
+
+		## 9.1. Pedidos incompletos
+
+		El pesador deberá poder visualizar los pedidos que fueron marcados por el pickeador como **incompletos**.
+
+		De esta manera podrá identificar rápidamente:
+
+		* Qué pedido está incompleto.
+		* Qué producto falta.
+		* Qué cantidad falta.
+		* Qué pickeador realizó el pedido.
+
+		---
+
+# 10. Auditoria y Trazabilidad
+
+	Todas las operaciones descritas anteriormente deberán incorporarse al **historial que ya estamos llevando actualmente**.
+
+	El sistema deberá mantener la trazabilidad de las principales acciones realizadas.
+
+	Como mínimo, se debería poder identificar:
+
+	* Empresa.
+	* Usuario que realizó la acción.
+	* Rol del usuario.
+	* Fecha y hora.
+	* Pedido/factura relacionado.
+	* Acción realizada.
+	* Estado anterior.
+	* Estado nuevo, cuando corresponda.
+	* Pickeador asignado.
+	* Pesador que realizó el pesaje.
+	* Productos faltantes.
+	* Peso registrado.
+	* Resultado de la validación.
+
+	El objetivo es que podamos conocer posteriormente **qué ocurrió con cada pedido y quién realizó cada acción**, desde la carga del pedido hasta su preparación, pesaje y validación final.
+
+#11. Historial
+	Todo esto agregar al documento que estamos llevando como historial
+	
+La imágenes están en C:\Users\cggm\Documents\Documentos Jose C\Desa\devs\pickingU\bosquejos

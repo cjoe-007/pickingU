@@ -1,11 +1,14 @@
 package com.picku.web.dto;
 
+import java.math.BigDecimal;
+
 public record PedidoResponse(
         Long id,
-        String numeroOrden,
+        String numeroFactura,
         String cliente,
         String estado,
         int items,
-        Long olaId,
-        String olaCodigo) {
+        BigDecimal volumenTotalCm3,
+        Long cajaId,
+        String cajaNombre) {
 }

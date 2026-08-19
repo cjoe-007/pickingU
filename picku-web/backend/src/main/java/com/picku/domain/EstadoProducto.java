@@ -28,7 +28,4 @@ public class EstadoProducto {
 
     @Column(nullable = false, length = 40)
     private String nombre;
-
-    @Column(name = "es_final", nullable = false)
-    private boolean esFinal;
 }

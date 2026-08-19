@@ -1,11 +1,8 @@
 package com.picku.pocket
 
-import android.Manifest
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,24 +14,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.picku.pocket.ui.HomeScreen
-import com.picku.pocket.ui.LineaScreen
 import com.picku.pocket.ui.LoginScreen
+import com.picku.pocket.ui.PedidosScreen
 import com.picku.pocket.ui.ScanScreen
+import com.picku.pocket.ui.WizardScreen
 import com.picku.pocket.ui.theme.PickuTheme
 
 class MainActivity : ComponentActivity() {
 
-    private val requestNotifPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            requestNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-
         setContent {
             val session = ServiceLocator.session
             val systemDark = isSystemInDarkTheme()
@@ -58,29 +47,29 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppNav(isDark: Boolean, onToggleTheme: () -> Unit) {
     val nav = rememberNavController()
-    val start = if (ServiceLocator.session.isLoggedIn) "home" else "login"
+    val start = if (ServiceLocator.session.isLoggedIn) "pedidos" else "login"
 
     NavHost(navController = nav, startDestination = start) {
         composable("login") {
             LoginScreen(onLoggedIn = {
-                nav.navigate("home") { popUpTo("login") { inclusive = true } }
+                nav.navigate("pedidos") { popUpTo("login") { inclusive = true } }
             })
         }
-        composable("home") {
-            HomeScreen(
+        composable("pedidos") {
+            PedidosScreen(
                 isDark = isDark,
                 onToggleTheme = onToggleTheme,
-                onOpenLinea = { id -> nav.navigate("linea/$id") },
+                onOpenPedido = { id -> nav.navigate("wizard/$id") },
                 onLogout = { nav.navigate("login") { popUpTo(0) } },
             )
         }
         composable(
-            "linea/{id}",
+            "wizard/{id}",
             arguments = listOf(navArgument("id") { type = NavType.LongType }),
         ) { entry ->
             val id = entry.arguments?.getLong("id") ?: 0L
-            LineaScreen(
-                lineaId = id,
+            WizardScreen(
+                pedidoId = id,
                 navController = nav,
                 onBack = { nav.popBackStack() },
                 onScan = { nav.navigate("scan") },

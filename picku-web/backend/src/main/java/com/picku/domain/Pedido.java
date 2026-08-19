@@ -20,41 +20,33 @@ public class Pedido {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "numero_orden", nullable = false, unique = true, length = 40)
-    private String numeroOrden;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "empresa_id")
+    private Empresa empresa;
+
+    @Column(name = "numero_factura", nullable = false, length = 40)
+    private String numeroFactura;
+
+    @Column(length = 150)
+    private String cliente;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "cliente_id")
-    private Cliente cliente;
+    @JoinColumn(name = "caja_id")
+    private Caja caja;
+
+    @Column(name = "volumen_total_cm3")
+    private BigDecimal volumenTotalCm3;
+
+    @Column(nullable = false, length = 15)
+    private String estado = "PENDIENTE";
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "importacion_id")
     private ImportacionPedido importacion;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ola_id")
-    private Ola ola;
-
-    @Column(nullable = false, length = 15)
-    private String estado = "PENDIENTE";
-
     @CreationTimestamp
     @Column(name = "creado_en", nullable = false, updatable = false)
     private OffsetDateTime creadoEn;
-
-    // ----- Empaque (cierre) -----
-    @Column(name = "peso_kg")
-    private BigDecimal pesoKg;
-
-    @Column(name = "bultos")
-    private Integer bultos;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "empacador_id")
-    private Usuario empacador;
-
-    @Column(name = "empacado_en")
-    private OffsetDateTime empacadoEn;
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PedidoDetalle> detalles = new ArrayList<>();

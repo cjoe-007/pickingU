@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { ShellComponent } from './pages/shell.component';
+import { ConfigComponent } from './pages/config/config.component';
 import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
@@ -12,30 +13,49 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: '', pathMatch: 'full', redirectTo: 'cuenta' },
       {
-        path: 'dashboard',
-        loadComponent: () => import('./pages/dashboard.component').then((m) => m.DashboardComponent),
+        path: 'usuarios',
+        loadComponent: () => import('./pages/usuarios.component').then((m) => m.UsuariosComponent),
       },
       {
-        path: 'importar',
-        loadComponent: () => import('./pages/importar.component').then((m) => m.ImportarComponent),
+        path: 'empresas',
+        loadComponent: () => import('./pages/empresas.component').then((m) => m.EmpresasComponent),
+      },
+      {
+        path: 'cuenta',
+        loadComponent: () => import('./pages/cuenta.component').then((m) => m.CuentaComponent),
+      },
+      {
+        path: 'pedidos',
+        loadComponent: () => import('./pages/pedidos.component').then((m) => m.PedidosComponent),
       },
       {
         path: 'olas',
         loadComponent: () => import('./pages/olas.component').then((m) => m.OlasComponent),
       },
       {
-        path: 'olas/:id/matricula',
-        loadComponent: () => import('./pages/matricula.component').then((m) => m.MatriculaComponent),
+        path: 'pesaje',
+        loadComponent: () => import('./pages/pesaje.component').then((m) => m.PesajeComponent),
       },
       {
-        path: 'empaque',
-        loadComponent: () => import('./pages/empaque.component').then((m) => m.EmpaqueComponent),
+        path: 'mi-picking',
+        loadComponent: () => import('./pages/mipicking.component').then((m) => m.MiPickingComponent),
       },
       {
-        path: 'reportes',
-        loadComponent: () => import('./pages/reportes.component').then((m) => m.ReportesComponent),
+        path: 'auditoria',
+        loadComponent: () => import('./pages/auditoria.component').then((m) => m.AuditoriaComponent),
+      },
+      {
+        path: 'config',
+        component: ConfigComponent,
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'lineas' },
+          { path: 'lineas', loadComponent: () => import('./pages/config/lineas.component').then((m) => m.LineasComponent) },
+          { path: 'productos', loadComponent: () => import('./pages/config/productos.component').then((m) => m.ProductosComponent) },
+          { path: 'matriculacion', loadComponent: () => import('./pages/config/matriculacion.component').then((m) => m.MatriculacionComponent) },
+          { path: 'cajas', loadComponent: () => import('./pages/config/cajas.component').then((m) => m.CajasComponent) },
+        ],
       },
     ],
   },

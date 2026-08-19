@@ -1,13 +1,18 @@
 package com.picku.web;
 
-import com.picku.domain.Pedido;
-import com.picku.repository.PedidoRepository;
-import com.picku.service.CapacidadService;
-import com.picku.web.dto.GavetaProductoResponse;
+import com.picku.domain.Usuario;
+import com.picku.repository.UsuarioRepository;
+import com.picku.security.EmpresaActual;
+import com.picku.service.PedidoImportService;
+import com.picku.service.PedidoService;
+import com.picku.web.dto.ImportResultado;
+import com.picku.web.dto.PedidoDetailResponse;
 import com.picku.web.dto.PedidoResponse;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -16,40 +21,39 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('ADMIN','MATRICULADOR')")
 public class PedidoController {
 
-    private final PedidoRepository pedidoRepository;
-    private final CapacidadService capacidadService;
+    private final PedidoService pedidoService;
+    private final PedidoImportService pedidoImportService;
+    private final UsuarioRepository usuarioRepository;
+    private final EmpresaActual empresaActual;
 
-    public PedidoController(PedidoRepository pedidoRepository, CapacidadService capacidadService) {
-        this.pedidoRepository = pedidoRepository;
-        this.capacidadService = capacidadService;
-    }
-
-    /** Gavetas necesarias por producto (aviso de capacidad al matricular). */
-    @GetMapping("/{id}/gavetas")
-    public List<GavetaProductoResponse> gavetas(@PathVariable Long id) {
-        return capacidadService.gavetasDeOrden(id);
+    public PedidoController(PedidoService pedidoService,
+                            PedidoImportService pedidoImportService,
+                            UsuarioRepository usuarioRepository,
+                            EmpresaActual empresaActual) {
+        this.pedidoService = pedidoService;
+        this.pedidoImportService = pedidoImportService;
+        this.usuarioRepository = usuarioRepository;
+        this.empresaActual = empresaActual;
     }
 
     @GetMapping
-    @Transactional(readOnly = true)
-    public List<PedidoResponse> listar(@RequestParam(required = false) Boolean sinOla,
-                                       @RequestParam(required = false) Long olaId) {
-        List<Pedido> pedidos;
-        if (Boolean.TRUE.equals(sinOla)) {
-            pedidos = pedidoRepository.findByOlaIsNull();
-        } else if (olaId != null) {
-            pedidos = pedidoRepository.findByOlaId(olaId);
-        } else {
-            pedidos = pedidoRepository.findAll();
-        }
-        return pedidos.stream().map(this::toResponse).toList();
+    public List<PedidoResponse> listar(Authentication auth) {
+        return pedidoService.listar(empresaActual.id(auth));
     }
 
-    private PedidoResponse toResponse(Pedido p) {
-        String cliente = p.getCliente() != null ? p.getCliente().getRazonSocial() : null;
-        Long olaId = p.getOla() != null ? p.getOla().getId() : null;
-        String olaCodigo = p.getOla() != null ? p.getOla().getCodigo() : null;
-        return new PedidoResponse(p.getId(), p.getNumeroOrden(), cliente,
-                p.getEstado(), p.getDetalles().size(), olaId, olaCodigo);
+    @GetMapping("/{id}")
+    public PedidoDetailResponse obtener(@PathVariable Long id, Authentication auth) {
+        return pedidoService.obtener(empresaActual.id(auth), id);
+    }
+
+    @PostMapping(value = "/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ImportResultado importar(@RequestParam("file") MultipartFile file, Authentication auth) {
+        Usuario u = usuarioRepository.findByUsername(auth.getName()).orElseThrow();
+        return pedidoImportService.importar(empresaActual.id(auth), u, file);
+    }
+
+    @DeleteMapping("/{id}")
+    public void eliminar(@PathVariable Long id, Authentication auth) {
+        pedidoService.eliminar(empresaActual.id(auth), id);
     }
 }

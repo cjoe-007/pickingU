@@ -1,9 +1,15 @@
 package com.picku.web.dto;
 
+import java.math.BigDecimal;
+
 public record ProductoResponse(
         Long id,
-        String sku,
         String codigoBarras,
-        String descripcion,
-        String unidadMedida) {
+        String nombre,
+        BigDecimal pesoGr,
+        BigDecimal altoCm,
+        BigDecimal anchoCm,
+        BigDecimal largoCm,
+        BigDecimal volumenCm3,
+        boolean activo) {
 }

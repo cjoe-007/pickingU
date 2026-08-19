@@ -69,9 +69,6 @@ dependencies {
     implementation("androidx.camera:camera-view:1.3.4")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
 
-    // Notificaciones (polling)
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
-
     // Corrutinas
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 }

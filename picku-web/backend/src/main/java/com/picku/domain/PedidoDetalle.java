@@ -24,8 +24,8 @@ public class PedidoDetalle {
     @JoinColumn(name = "producto_id")
     private Producto producto;
 
-    @Column(name = "cantidad_solicitada", nullable = false)
-    private BigDecimal cantidadSolicitada;
+    @Column(nullable = false)
+    private BigDecimal cantidad;
 
     @Column(name = "cantidad_pickeada", nullable = false)
     private BigDecimal cantidadPickeada = BigDecimal.ZERO;

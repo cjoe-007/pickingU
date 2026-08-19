@@ -26,7 +26,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text("PickU", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-        Text("Pesador", style = MaterialTheme.typography.bodyMedium)
+        Text("Pickeador", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(24.dp))
 
         OutlinedTextField(

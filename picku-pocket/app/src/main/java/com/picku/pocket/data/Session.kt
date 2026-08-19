@@ -2,7 +2,7 @@ package com.picku.pocket.data
 
 import android.content.Context
 
-/** Persistencia simple de sesión y preferencias (SharedPreferences). */
+/** Sesión y preferencias (SharedPreferences). */
 class Session(context: Context) {
 
     private val prefs = context.getSharedPreferences("picku", Context.MODE_PRIVATE)
@@ -10,19 +10,21 @@ class Session(context: Context) {
     val token: String? get() = prefs.getString("token", null)
     val nombre: String? get() = prefs.getString("nombre", null)
     val username: String? get() = prefs.getString("username", null)
+    val empresa: String? get() = prefs.getString("empresa", null)
 
     val isLoggedIn: Boolean get() = !token.isNullOrBlank()
 
-    fun saveSession(token: String, username: String, nombre: String) {
+    fun saveSession(token: String, username: String, nombre: String, empresa: String) {
         prefs.edit()
             .putString("token", token)
             .putString("username", username)
             .putString("nombre", nombre)
+            .putString("empresa", empresa)
             .apply()
     }
 
     fun clear() {
-        prefs.edit().remove("token").remove("username").remove("nombre").apply()
+        prefs.edit().remove("token").remove("username").remove("nombre").remove("empresa").apply()
     }
 
     /** Tema: null = seguir el del sistema. */
@@ -32,9 +34,4 @@ class Session(context: Context) {
             if (value == null) prefs.edit().remove("dark").apply()
             else prefs.edit().putBoolean("dark", value).apply()
         }
-
-    /** Última notificación por la que ya avisamos (para no repetir). */
-    var lastNotifId: Long
-        get() = prefs.getLong("lastNotifId", 0L)
-        set(value) = prefs.edit().putLong("lastNotifId", value).apply()
 }

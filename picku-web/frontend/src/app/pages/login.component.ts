@@ -38,6 +38,9 @@ import { AuthService } from '../core/auth.service';
             {{ loading ? 'Ingresando…' : 'Ingresar' }}
           </button>
         </form>
+        <p class="muted" style="margin-top:14px; font-size:12px">
+          ¿Olvidaste tu contraseña? Pídele a tu administrador que la restablezca.
+        </p>
       </div>
     </div>
   `,
