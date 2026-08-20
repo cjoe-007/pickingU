@@ -32,8 +32,9 @@ public class CajaCalculoService {
         }
         pedido.setVolumenTotalCm3(total);
 
+        final BigDecimal volumenTotal = total; // copia final: requerida para capturarla en la lambda
         Caja elegida = cajaRepository.findByEmpresaIdOrderByVolumenCm3(empresaId).stream()
-                .filter(c -> c.getVolumenCm3().compareTo(total) >= 0)
+                .filter(c -> c.getVolumenCm3().compareTo(volumenTotal) >= 0)
                 .findFirst()
                 .orElse(null); // null = ninguna caja alcanza (o no hay cajas configuradas)
         pedido.setCaja(elegida);
