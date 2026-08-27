@@ -1,10 +1,9 @@
 package com.picku.web.dto;
 
 import jakarta.validation.constraints.NotNull;
-
-import java.math.BigDecimal;
+import jakarta.validation.constraints.PositiveOrZero;
 
 public record PesarRequest(
         @NotNull Long pedidoId,
-        @NotNull BigDecimal pesoRealGr) {
+        @NotNull @PositiveOrZero Integer pesoRealGr) {
 }

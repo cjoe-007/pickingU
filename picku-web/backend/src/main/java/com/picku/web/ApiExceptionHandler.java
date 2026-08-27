@@ -2,6 +2,7 @@ package com.picku.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -19,6 +20,11 @@ public class ApiExceptionHandler {
                 ? "Usuario inactivo."
                 : "Usuario o contraseña incorrectos.";
         return build(HttpStatus.UNAUTHORIZED, msg);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> accessDenied(AccessDeniedException e) {
+        return build(HttpStatus.FORBIDDEN, e.getMessage() == null ? "Acceso denegado." : e.getMessage());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

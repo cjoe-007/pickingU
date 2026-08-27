@@ -3,10 +3,8 @@ package com.picku.web.dto;
 public record MatriculaResponse(
         Long id,
         Long posicionId,
-        int numeroPosicion,
-        Long lineaId,
-        int lineaNumero,
+        Integer numeroPosicion,
         Long productoId,
         String productoNombre,
-        String codigoBarras) {
+        String productoCodigoBarras) {
 }

@@ -4,8 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.math.BigDecimal;
-
+/** Línea de un pedido: producto, cantidad solicitada y avance de picking. */
 @Entity
 @Table(name = "pedido_detalle")
 @Getter
@@ -16,21 +15,21 @@ public class PedidoDetalle {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "pedido_id")
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "pedido_id", nullable = false)
     private Pedido pedido;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "producto_id")
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "producto_id", nullable = false)
     private Producto producto;
 
     @Column(nullable = false)
-    private BigDecimal cantidad;
+    private Integer cantidad;
 
     @Column(name = "cantidad_pickeada", nullable = false)
-    private BigDecimal cantidadPickeada = BigDecimal.ZERO;
+    private Integer cantidadPickeada = 0;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "estado_producto_id")
-    private EstadoProducto estadoProducto;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private EstadoDetalle estado = EstadoDetalle.PENDIENTE;
 }

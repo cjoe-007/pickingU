@@ -6,9 +6,8 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.OffsetDateTime;
-import java.util.HashSet;
-import java.util.Set;
 
+/** Ola: lote de facturas por sede. ABIERTA admite anexos; luego se CIERRA. */
 @Entity
 @Table(name = "ola")
 @Getter
@@ -19,32 +18,21 @@ public class Ola {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "empresa_id")
-    private Empresa empresa;
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "sede_id", nullable = false)
+    private Sede sede;
 
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, length = 40)
     private String codigo;
 
-    @Column(nullable = false, length = 15)
-    private String estado = "BORRADOR";
-
-    @Column(name = "margen_desequilibrio", nullable = false)
-    private int margenDesequilibrio = 10;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "matriculador_id")
-    private Usuario matriculador;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private EstadoOla estado = EstadoOla.ABIERTA;
 
     @CreationTimestamp
     @Column(name = "creado_en", nullable = false, updatable = false)
     private OffsetDateTime creadoEn;
 
-    /** Pickeadores activos de la ola. */
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "ola_pickeador",
-            joinColumns = @JoinColumn(name = "ola_id"),
-            inverseJoinColumns = @JoinColumn(name = "usuario_id"))
-    private Set<Usuario> pickeadores = new HashSet<>();
+    @Column(name = "cerrado_en")
+    private OffsetDateTime cerradoEn;
 }

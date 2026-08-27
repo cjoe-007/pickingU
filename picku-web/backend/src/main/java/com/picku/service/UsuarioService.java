@@ -85,14 +85,21 @@ public class UsuarioService {
 
     public UsuarioResponse toResponse(Usuario u) {
         var perfiles = u.getPerfiles().stream().map(Perfil::getCodigo).sorted().toList();
+        Empresa empresa = u.getEmpresa();   // nulo para SUPER_ADMIN
         return new UsuarioResponse(
                 u.getId(), u.getUsername(), u.getNombreCompleto(), u.isActivo(), u.getTemaPref(),
-                u.getEmpresa().getId(), u.getEmpresa().getNombre(), perfiles);
+                empresa == null ? null : empresa.getId(),
+                empresa == null ? null : empresa.getNombre(),
+                perfiles);
     }
 
     private void aplicarPerfiles(Usuario u, List<String> codigos) {
         for (String c : codigos) {
-            Perfil p = perfilRepository.findByCodigo(c.toUpperCase())
+            String codigo = c.toUpperCase();
+            if ("SUPER_ADMIN".equals(codigo)) {
+                throw new IllegalArgumentException("No se puede asignar el perfil SUPER_ADMIN.");
+            }
+            Perfil p = perfilRepository.findByCodigo(codigo)
                     .orElseThrow(() -> new IllegalArgumentException("Perfil inexistente: " + c));
             u.getPerfiles().add(p);
         }

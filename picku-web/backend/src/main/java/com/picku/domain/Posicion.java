@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Posición dentro de una línea BASE. Los espejos la comparten por herencia. */
 @Entity
 @Table(name = "posicion")
 @Getter
@@ -14,14 +15,10 @@ public class Posicion {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "empresa_id")
-    private Empresa empresa;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "linea_id")
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "linea_id", nullable = false)
     private Linea linea;
 
     @Column(nullable = false)
-    private int numero;
+    private Integer numero;
 }

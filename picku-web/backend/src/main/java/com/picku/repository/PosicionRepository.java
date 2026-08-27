@@ -10,7 +10,9 @@ public interface PosicionRepository extends JpaRepository<Posicion, Long> {
 
     List<Posicion> findByLineaIdOrderByNumero(Long lineaId);
 
-    boolean existsByLineaIdAndNumero(Long lineaId, int numero);
+    Optional<Posicion> findByLineaIdAndNumero(Long lineaId, Integer numero);
 
-    Optional<Posicion> findByIdAndEmpresaId(Long id, Long empresaId);
+    Optional<Posicion> findByIdAndLineaId(Long id, Long lineaId);
+
+    long countByLineaId(Long lineaId);
 }

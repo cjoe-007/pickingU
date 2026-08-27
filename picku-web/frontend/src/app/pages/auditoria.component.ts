@@ -8,76 +8,72 @@ import { Auditoria } from '../core/models';
   standalone: true,
   imports: [FormsModule],
   template: `
-    <h2>Auditoría / Trazabilidad</h2>
+    <h2>Auditoría</h2>
+    <p class="muted">Últimas 500 acciones de la empresa (importación, toma de factura, pick, faltante, pesaje).</p>
+    @if (error) { <div class="alert error">{{ error }}</div> }
 
-    <div class="card">
-      <div class="row">
-        <div class="field" style="width:200px; margin:0">
-          <label>Acción</label>
-          <select [(ngModel)]="accion">
-            <option value="">Todas</option>
-            <option value="ASIGNACION">Asignación</option>
-            <option value="PICK">Pick</option>
-            <option value="FALTANTE">Faltante</option>
-            <option value="PESAJE">Pesaje</option>
-          </select>
-        </div>
-        <div class="field" style="width:160px; margin:0">
-          <label>Pedido (id)</label>
-          <input type="number" [(ngModel)]="pedidoId">
-        </div>
-        <button class="btn" (click)="cargar()">Filtrar</button>
-      </div>
+    <div class="filtros">
+      <label>Acción:</label>
+      <select [(ngModel)]="accion" (ngModelChange)="cargar()">
+        <option [ngValue]="''">Todas</option>
+        @for (a of acciones; track a) { <option [ngValue]="a">{{ a }}</option> }
+      </select>
     </div>
 
     <div class="card">
       <table>
         <thead>
-          <tr><th>Fecha</th><th>Acción</th><th>Usuario</th><th>Rol</th><th>Pedido</th><th>Estado</th><th>Detalle</th></tr>
+          <tr>
+            <th>Fecha</th><th>Usuario</th><th>Rol</th><th>Acción</th><th>Factura</th>
+            <th>Estado</th><th>Detalle</th><th>Peso</th>
+          </tr>
         </thead>
         <tbody>
           @for (a of filas; track a.id) {
             <tr>
-              <td style="white-space:nowrap">{{ a.fecha }}</td>
-              <td><span class="badge">{{ a.accion }}</span></td>
-              <td>{{ a.usuario || '—' }}</td>
-              <td>{{ a.rol || '—' }}</td>
-              <td>{{ a.pedidoId ?? '—' }}</td>
-              <td>
-                @if (a.estadoAnterior || a.estadoNuevo) {
-                  {{ a.estadoAnterior || '—' }} → {{ a.estadoNuevo || '—' }}
-                } @else { — }
-              </td>
-              <td>
-                @if (a.faltantes) { <div class="muted">{{ a.faltantes }}</div> }
-                @if (a.peso != null) { <div class="muted">Peso: {{ a.peso }} g</div> }
-                @if (a.resultadoValidacion) {
-                  <span class="badge" [style.color]="a.resultadoValidacion === 'OK' ? 'var(--ok)' : 'var(--danger)'">
-                    {{ a.resultadoValidacion }}
-                  </span>
-                }
-              </td>
+              <td class="fecha">{{ fmt(a.fecha) }}</td>
+              <td>{{ a.usuario ?? '—' }}</td>
+              <td>{{ a.rol ?? '—' }}</td>
+              <td><span class="acc">{{ a.accion }}</span></td>
+              <td>{{ a.numeroFactura ?? '—' }}</td>
+              <td>{{ a.estadoNuevo ?? '—' }}</td>
+              <td>{{ a.faltantes || a.resultado || '—' }}</td>
+              <td>{{ a.peso != null ? a.peso + ' g' : '—' }}</td>
             </tr>
           } @empty {
-            <tr><td colspan="7" class="muted">Sin registros.</td></tr>
+            <tr><td colspan="8" class="muted">Sin registros.</td></tr>
           }
         </tbody>
       </table>
-      <p class="muted" style="margin-top:8px">Se muestran los últimos 500 eventos de la empresa.</p>
     </div>
   `,
+  styles: [`
+    .filtros { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .fecha { white-space: nowrap; font-size: 12px; color: var(--text-soft); }
+    .acc { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); }
+  `],
 })
 export class AuditoriaComponent implements OnInit {
   filas: Auditoria[] = [];
+  acciones = ['IMPORTACION', 'TOMA_FACTURA', 'PICK', 'FALTANTE', 'PESAJE'];
   accion = '';
-  pedidoId: number | null = null;
+  error = '';
 
   constructor(private api: ApiService) {}
 
   ngOnInit(): void { this.cargar(); }
 
   cargar(): void {
-    this.api.auditoria(this.accion || undefined, this.pedidoId ?? undefined)
-      .subscribe((a) => (this.filas = a));
+    this.api.auditoria(this.accion || undefined).subscribe({
+      next: (f) => (this.filas = f),
+      error: (e) => (this.error = e?.error?.message || 'No se pudo cargar la auditoría.'),
+    });
+  }
+
+  fmt(iso: string | null): string {
+    if (!iso) { return '—'; }
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? iso : d.toLocaleString();
   }
 }

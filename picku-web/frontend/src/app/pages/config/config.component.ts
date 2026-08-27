@@ -12,7 +12,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
       <a routerLink="lineas" routerLinkActive="active">1 · Líneas y posiciones</a>
       <a routerLink="productos" routerLinkActive="active">2 · Productos</a>
       <a routerLink="matriculacion" routerLinkActive="active">3 · Matriculación</a>
-      <a routerLink="cajas" routerLinkActive="active">4 · Cajas</a>
+      <a routerLink="cajas" routerLinkActive="active">4 · Cajas (empaques)</a>
     </div>
     <router-outlet></router-outlet>
   `,

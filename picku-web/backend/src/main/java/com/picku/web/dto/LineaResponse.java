@@ -2,7 +2,11 @@ package com.picku.web.dto;
 
 public record LineaResponse(
         Long id,
-        int numero,
+        Integer numero,
+        String tipo,          // BASE | ESPEJO
+        boolean esBase,
+        Long lineaBaseId,
+        String codigoBarras,
         boolean activo,
-        int totalPosiciones) {
+        long totalPosiciones) {
 }

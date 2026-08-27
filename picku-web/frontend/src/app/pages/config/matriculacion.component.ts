@@ -1,109 +1,98 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
-import { Linea, Matricula, Posicion, Producto } from '../../core/models';
+import { Matricula, Posicion, Producto } from '../../core/models';
 
 @Component({
   selector: 'app-matriculacion',
   standalone: true,
   imports: [FormsModule],
   template: `
+    <p class="muted">Asigna un producto a cada posición de la <strong>línea base</strong>.
+      Los espejos heredan estas matrículas automáticamente.</p>
     @if (error) { <div class="alert error">{{ error }}</div> }
 
-    <div class="card">
-      <div class="field" style="max-width:260px">
-        <label>Línea</label>
-        <select [(ngModel)]="lineaId" (ngModelChange)="onLinea()">
-          <option [ngValue]="null">— elegir línea —</option>
-          @for (l of lineas; track l.id) { <option [ngValue]="l.id">Línea {{ l.numero }}</option> }
-        </select>
-      </div>
-
-      @if (lineaId) {
-        <div class="row" style="margin-top:8px">
-          <div class="field" style="width:200px; margin:0">
-            <label>Posición</label>
-            <select [(ngModel)]="posicionId">
-              <option [ngValue]="null">— posición —</option>
-              @for (p of posiciones; track p.id) { <option [ngValue]="p.id">Posición {{ p.numero }}</option> }
-            </select>
-          </div>
-          <div class="field" style="flex:1; min-width:220px; margin:0">
-            <label>Producto</label>
-            <select [(ngModel)]="productoId">
-              <option [ngValue]="null">— producto —</option>
-              @for (pr of productos; track pr.id) { <option [ngValue]="pr.id">{{ pr.codigoBarras }} · {{ pr.nombre }}</option> }
-            </select>
-          </div>
-          <button class="btn" (click)="asignar()" [disabled]="posicionId == null || productoId == null">Asignar</button>
-        </div>
-      }
-    </div>
-
-    @if (lineaId) {
+    @if (!posiciones.length) {
+      <div class="card muted">No hay posiciones. Genera líneas y posiciones primero.</div>
+    } @else {
       <div class="card">
         <table>
-          <thead><tr><th>Posición</th><th>Producto</th><th>Código</th><th></th></tr></thead>
+          <thead><tr><th>Posición</th><th>Producto matriculado</th><th style="width:320px"></th></tr></thead>
           <tbody>
-            @for (m of matriculas; track m.id) {
+            @for (p of posiciones; track p.id) {
               <tr>
-                <td>{{ m.numeroPosicion }}</td>
-                <td>{{ m.productoNombre }}</td>
-                <td>{{ m.codigoBarras }}</td>
-                <td><button class="btn ghost small" (click)="eliminar(m)">Quitar</button></td>
+                <td>Pos {{ p.numero }}</td>
+                @if (matriculaDe(p); as m) {
+                  <td>{{ m.productoNombre }} <code>{{ m.productoCodigoBarras }}</code></td>
+                  <td><button class="btn ghost small" (click)="quitar(m)">Quitar</button></td>
+                } @else {
+                  <td class="muted">— sin asignar —</td>
+                  <td class="asignar">
+                    <select [(ngModel)]="seleccion[p.id]">
+                      <option [ngValue]="undefined">Elegir producto…</option>
+                      @for (pr of productos; track pr.id) {
+                        <option [ngValue]="pr.id">{{ pr.nombre }} ({{ pr.codigoBarras }})</option>
+                      }
+                    </select>
+                    <button class="btn small" (click)="asignar(p)" [disabled]="!seleccion[p.id]">Asignar</button>
+                  </td>
+                }
               </tr>
-            } @empty {
-              <tr><td colspan="4" class="muted">Sin productos matriculados en esta línea.</td></tr>
             }
           </tbody>
         </table>
       </div>
     }
   `,
+  styles: [`
+    .asignar { display: flex; gap: 8px; }
+    .asignar select { flex: 1; }
+    code { font-size: 12px; }
+  `],
 })
 export class MatriculacionComponent implements OnInit {
-  lineas: Linea[] = [];
-  productos: Producto[] = [];
   posiciones: Posicion[] = [];
+  productos: Producto[] = [];
   matriculas: Matricula[] = [];
-  lineaId: number | null = null;
-  posicionId: number | null = null;
-  productoId: number | null = null;
+  seleccion: Record<number, number | undefined> = {};
   error = '';
 
   constructor(private api: ApiService) {}
 
-  ngOnInit(): void {
-    this.api.lineas().subscribe((l) => (this.lineas = l));
-    this.api.productos().subscribe((p) => (this.productos = p));
+  ngOnInit(): void { this.cargar(); }
+
+  cargar(): void {
+    this.api.posiciones().subscribe({
+      next: (p) => (this.posiciones = p),
+      error: (e) => (this.error = e?.error?.message || 'No se pudieron cargar las posiciones (¿elegiste sede?).'),
+    });
+    this.api.productos('PRODUCTO').subscribe((p) => (this.productos = p));
+    this.cargarMatriculas();
   }
 
-  onLinea(): void {
-    this.posicionId = null;
-    this.productoId = null;
-    if (this.lineaId == null) { this.posiciones = []; this.matriculas = []; return; }
-    this.api.posiciones(this.lineaId).subscribe((p) => (this.posiciones = p));
-    this.recargarMatriculas();
+  cargarMatriculas(): void {
+    this.api.matriculas().subscribe((m) => (this.matriculas = m));
   }
 
-  recargarMatriculas(): void {
-    if (this.lineaId != null) {
-      this.api.matriculas(this.lineaId).subscribe((m) => (this.matriculas = m));
-    }
+  matriculaDe(p: Posicion): Matricula | undefined {
+    return this.matriculas.find((m) => m.posicionId === p.id);
   }
 
-  asignar(): void {
+  asignar(p: Posicion): void {
     this.error = '';
-    this.api.asignarMatricula(this.posicionId!, this.productoId!).subscribe({
-      next: () => { this.posicionId = null; this.productoId = null; this.recargarMatriculas(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+    const productoId = this.seleccion[p.id];
+    if (!productoId) { return; }
+    this.api.asignarMatricula(p.id, productoId).subscribe({
+      next: () => { this.seleccion[p.id] = undefined; this.cargarMatriculas(); },
+      error: (e) => (this.error = e?.error?.message || 'Error al asignar.'),
     });
   }
 
-  eliminar(m: Matricula): void {
+  quitar(m: Matricula): void {
+    this.error = '';
     this.api.eliminarMatricula(m.id).subscribe({
-      next: () => this.recargarMatriculas(),
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+      next: () => this.cargarMatriculas(),
+      error: (e) => (this.error = e?.error?.message || 'Error al quitar.'),
     });
   }
 }

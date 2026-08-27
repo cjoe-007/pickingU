@@ -38,7 +38,16 @@ picku:
       expiration-ms: ${JWT_EXPIRATION_MS:28800000}   # 8 horas
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+  superadmin:
+    username: ${SUPERADMIN_USERNAME:superadmin}
+    password: ${SUPERADMIN_PASSWORD:Super123*}
+    nombre: ${SUPERADMIN_NOMBRE:Super Administrador}
   admin:
     username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD:Admin123*}
     nombre: ${ADMIN_NOMBRE:Administrador}
+  demo:
+    empresa: ${DEMO_EMPRESA:Empresa Demo}
+    sede: ${DEMO_SEDE:Sede Central}
+  pesaje:
+    tolerancia-pct: ${PESAJE_TOLERANCIA_PCT:2}

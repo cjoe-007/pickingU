@@ -1,76 +1,84 @@
 package com.picku.service;
 
+import com.picku.domain.Linea;
 import com.picku.domain.Matricula;
 import com.picku.domain.Posicion;
 import com.picku.domain.Producto;
-import com.picku.repository.*;
+import com.picku.domain.TipoLinea;
+import com.picku.domain.TipoProducto;
+import com.picku.repository.LineaRepository;
+import com.picku.repository.MatriculaRepository;
+import com.picku.repository.PosicionRepository;
+import com.picku.repository.ProductoRepository;
 import com.picku.web.dto.MatriculaResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Matriculación: asigna un producto a una posición (ubicación física). */
+/** Matriculación sobre la línea BASE de la sede (heredada por los espejos). */
 @Service
 public class MatriculaService {
 
-    private final MatriculaRepository matriculaRepository;
+    private final LineaRepository lineaRepository;
     private final PosicionRepository posicionRepository;
     private final ProductoRepository productoRepository;
-    private final LineaRepository lineaRepository;
-    private final EmpresaRepository empresaRepository;
+    private final MatriculaRepository matriculaRepository;
 
-    public MatriculaService(MatriculaRepository matriculaRepository,
+    public MatriculaService(LineaRepository lineaRepository,
                             PosicionRepository posicionRepository,
                             ProductoRepository productoRepository,
-                            LineaRepository lineaRepository,
-                            EmpresaRepository empresaRepository) {
-        this.matriculaRepository = matriculaRepository;
+                            MatriculaRepository matriculaRepository) {
+        this.lineaRepository = lineaRepository;
         this.posicionRepository = posicionRepository;
         this.productoRepository = productoRepository;
-        this.lineaRepository = lineaRepository;
-        this.empresaRepository = empresaRepository;
+        this.matriculaRepository = matriculaRepository;
+    }
+
+    private Linea base(Long sedeId) {
+        return lineaRepository.findBySedeIdAndTipo(sedeId, TipoLinea.BASE)
+                .orElseThrow(() -> new IllegalArgumentException("Primero genera las líneas de la sede."));
     }
 
     @Transactional(readOnly = true)
-    public List<MatriculaResponse> listarPorLinea(Long empresaId, Long lineaId) {
-        lineaRepository.findByIdAndEmpresaId(lineaId, empresaId)
-                .orElseThrow(() -> new IllegalArgumentException("Línea no encontrada."));
-        return matriculaRepository.findByPosicion_Linea_IdOrderByPosicion_Numero(lineaId).stream()
+    public List<MatriculaResponse> listar(Long sedeId) {
+        Linea base = base(sedeId);
+        return matriculaRepository.findByPosicionLineaIdOrderByPosicionNumero(base.getId()).stream()
                 .map(this::toResponse).toList();
     }
 
     @Transactional
-    public MatriculaResponse asignar(Long empresaId, Long posicionId, Long productoId) {
-        Posicion pos = posicionRepository.findByIdAndEmpresaId(posicionId, empresaId)
-                .orElseThrow(() -> new IllegalArgumentException("Posición no encontrada."));
-        Producto prod = productoRepository.findByIdAndEmpresaId(productoId, empresaId)
-                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado."));
+    public MatriculaResponse matricular(Long sedeId, Long posicionId, Long productoId) {
+        Linea base = base(sedeId);
+        Long empresaId = base.getSede().getEmpresa().getId();
 
-        Matricula m = matriculaRepository.findByPosicionId(posicionId).orElseGet(() -> {
-            Matricula nm = new Matricula();
-            nm.setEmpresa(empresaRepository.getReferenceById(empresaId));
-            nm.setPosicion(pos);
-            return nm;
-        });
-        m.setProducto(prod);
+        Posicion posicion = posicionRepository.findByIdAndLineaId(posicionId, base.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Posición no encontrada en esta sede."));
+        Producto producto = productoRepository.findByIdAndEmpresaId(productoId, empresaId)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado."));
+        if (producto.getTipo() == TipoProducto.EMPAQUE) {
+            throw new IllegalArgumentException("No se matriculan cajas (EMPAQUE) en posiciones.");
+        }
+
+        Matricula m = matriculaRepository.findByPosicionId(posicionId).orElseGet(Matricula::new);
+        m.setPosicion(posicion);
+        m.setProducto(producto);
         matriculaRepository.save(m);
         return toResponse(m);
     }
 
     @Transactional
-    public void eliminar(Long empresaId, Long id) {
-        Matricula m = matriculaRepository.findByIdAndEmpresaId(id, empresaId)
-                .orElseThrow(() -> new IllegalArgumentException("Matrícula no encontrada."));
+    public void eliminar(Long sedeId, Long id) {
+        Linea base = base(sedeId);
+        Matricula m = matriculaRepository.findByIdAndPosicionLineaId(id, base.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Matrícula no encontrada en esta sede."));
         matriculaRepository.delete(m);
     }
 
     private MatriculaResponse toResponse(Matricula m) {
-        Posicion pos = m.getPosicion();
-        Producto prod = m.getProducto();
+        Producto p = m.getProducto();
         return new MatriculaResponse(
-                m.getId(), pos.getId(), pos.getNumero(),
-                pos.getLinea().getId(), pos.getLinea().getNumero(),
-                prod.getId(), prod.getNombre(), prod.getCodigoBarras());
+                m.getId(), m.getPosicion().getId(), m.getPosicion().getNumero(),
+                p.getId(), p.getNombre(), p.getCodigoBarras());
     }
 }

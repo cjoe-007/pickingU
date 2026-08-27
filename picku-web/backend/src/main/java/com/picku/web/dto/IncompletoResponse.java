@@ -7,5 +7,5 @@ public record IncompletoResponse(
         String numeroFactura,
         String cliente,
         String pickeadorNombre,
-        List<IncompletoFaltanteItem> faltantes) {
+        List<IncompletoFaltante> faltantes) {
 }

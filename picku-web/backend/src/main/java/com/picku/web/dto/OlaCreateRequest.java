@@ -1,8 +1,6 @@
 package com.picku.web.dto;
 
-import jakarta.validation.constraints.NotBlank;
-
+/** codigo opcional: si viene vacío, el sistema genera uno. */
 public record OlaCreateRequest(
-        @NotBlank String codigo,
-        Integer margenDesequilibrio) {
+        String codigo) {
 }

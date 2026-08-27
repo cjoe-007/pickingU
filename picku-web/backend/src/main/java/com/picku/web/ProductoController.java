@@ -6,7 +6,6 @@ import com.picku.web.dto.ImportResultado;
 import com.picku.web.dto.ProductoRequest;
 import com.picku.web.dto.ProductoResponse;
 import jakarta.validation.Valid;
-import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -14,9 +13,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+/** Productos y cajas (EMPAQUE) por empresa. */
 @RestController
 @RequestMapping("/api/config/productos")
-@PreAuthorize("hasAnyRole('ADMIN','MATRICULADOR')")
+@PreAuthorize("hasAnyRole('ADMIN','MATRICULADOR','PESADOR')")
 public class ProductoController {
 
     private final ProductoService productoService;
@@ -28,8 +28,8 @@ public class ProductoController {
     }
 
     @GetMapping
-    public List<ProductoResponse> listar(Authentication auth) {
-        return productoService.listar(empresaActual.id(auth));
+    public List<ProductoResponse> listar(@RequestParam(required = false) String tipo, Authentication auth) {
+        return productoService.listar(empresaActual.id(auth), tipo);
     }
 
     @PostMapping
@@ -38,8 +38,7 @@ public class ProductoController {
     }
 
     @PutMapping("/{id}")
-    public ProductoResponse actualizar(@PathVariable Long id,
-                                       @Valid @RequestBody ProductoRequest req,
+    public ProductoResponse actualizar(@PathVariable Long id, @Valid @RequestBody ProductoRequest req,
                                        Authentication auth) {
         return productoService.actualizar(empresaActual.id(auth), id, req);
     }
@@ -49,7 +48,7 @@ public class ProductoController {
         productoService.eliminar(empresaActual.id(auth), id);
     }
 
-    @PostMapping(value = "/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping("/importar")
     public ImportResultado importar(@RequestParam("file") MultipartFile file, Authentication auth) {
         return productoService.importar(empresaActual.id(auth), file);
     }

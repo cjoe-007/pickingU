@@ -1,7 +1,6 @@
 package com.picku.web;
 
-import com.picku.domain.Empresa;
-import com.picku.repository.EmpresaRepository;
+import com.picku.service.EmpresaService;
 import com.picku.web.dto.EmpresaCreateRequest;
 import com.picku.web.dto.EmpresaResponse;
 import jakarta.validation.Valid;
@@ -10,32 +9,35 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/** Gestión de empresas: exclusiva del SUPER_ADMIN. */
 @RestController
 @RequestMapping("/api/empresas")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('SUPER_ADMIN')")
 public class EmpresaController {
 
-    private final EmpresaRepository empresaRepository;
+    private final EmpresaService empresaService;
 
-    public EmpresaController(EmpresaRepository empresaRepository) {
-        this.empresaRepository = empresaRepository;
+    public EmpresaController(EmpresaService empresaService) {
+        this.empresaService = empresaService;
     }
 
     @GetMapping
     public List<EmpresaResponse> listar() {
-        return empresaRepository.findAll().stream()
-                .map(e -> new EmpresaResponse(e.getId(), e.getNombre(), e.isActivo()))
-                .toList();
+        return empresaService.listar();
     }
 
     @PostMapping
     public EmpresaResponse crear(@Valid @RequestBody EmpresaCreateRequest req) {
-        if (empresaRepository.existsByNombreIgnoreCase(req.nombre())) {
-            throw new IllegalArgumentException("Ya existe una empresa con ese nombre.");
-        }
-        Empresa e = new Empresa();
-        e.setNombre(req.nombre());
-        empresaRepository.save(e);
-        return new EmpresaResponse(e.getId(), e.getNombre(), e.isActivo());
+        return empresaService.crear(req);
+    }
+
+    @PostMapping("/{id}/activar")
+    public EmpresaResponse activar(@PathVariable Long id) {
+        return empresaService.cambiarActivo(id, true);
+    }
+
+    @PostMapping("/{id}/desactivar")
+    public EmpresaResponse desactivar(@PathVariable Long id) {
+        return empresaService.cambiarActivo(id, false);
     }
 }
