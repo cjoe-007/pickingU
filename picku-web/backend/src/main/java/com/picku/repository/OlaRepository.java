@@ -1,5 +1,6 @@
 package com.picku.repository;
 
+import com.picku.domain.EstadoOla;
 import com.picku.domain.Ola;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -8,9 +9,11 @@ import java.util.Optional;
 
 public interface OlaRepository extends JpaRepository<Ola, Long> {
 
-    List<Ola> findByEmpresaIdOrderByCreadoEnDesc(Long empresaId);
+    List<Ola> findBySedeIdOrderByCreadoEnDesc(Long sedeId);
 
-    Optional<Ola> findByIdAndEmpresaId(Long id, Long empresaId);
+    Optional<Ola> findByIdAndSedeId(Long id, Long sedeId);
 
-    boolean existsByEmpresaIdAndCodigo(Long empresaId, String codigo);
+    Optional<Ola> findFirstBySedeIdAndEstadoOrderByCreadoEnDesc(Long sedeId, EstadoOla estado);
+
+    boolean existsBySedeIdAndCodigo(Long sedeId, String codigo);
 }

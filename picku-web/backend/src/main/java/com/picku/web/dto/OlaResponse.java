@@ -4,7 +4,7 @@ public record OlaResponse(
         Long id,
         String codigo,
         String estado,
-        int margenDesequilibrio,
-        int totalPickeadores,
-        int totalAsignados) {
+        String creadoEn,
+        String cerradoEn,
+        long totalPedidos) {
 }

@@ -9,9 +9,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/** Auditoría de la empresa del solicitante (opcionalmente acotada por sede/acción). */
 @RestController
 @RequestMapping("/api/auditoria")
-@PreAuthorize("hasAnyRole('ADMIN','MATRICULADOR')")
+@PreAuthorize("hasRole('ADMIN')")
 public class AuditoriaController {
 
     private final AuditoriaService auditoriaService;
@@ -23,9 +24,9 @@ public class AuditoriaController {
     }
 
     @GetMapping
-    public List<AuditoriaResponse> listar(@RequestParam(required = false) String accion,
-                                          @RequestParam(required = false) Long pedidoId,
+    public List<AuditoriaResponse> listar(@RequestParam(required = false) Long sedeId,
+                                          @RequestParam(required = false) String accion,
                                           Authentication auth) {
-        return auditoriaService.listar(empresaActual.id(auth), accion, pedidoId);
+        return auditoriaService.listar(empresaActual.id(auth), sedeId, accion);
     }
 }

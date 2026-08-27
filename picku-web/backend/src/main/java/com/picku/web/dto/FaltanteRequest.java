@@ -2,10 +2,8 @@ package com.picku.web.dto;
 
 import jakarta.validation.constraints.NotNull;
 
-import java.math.BigDecimal;
-
-/** cantidadEncontrada opcional (default 0). */
+/** Marca faltante una línea del pedido (cantidadEncontrada opcional). */
 public record FaltanteRequest(
         @NotNull Long pedidoDetalleId,
-        BigDecimal cantidadEncontrada) {
+        Integer cantidadEncontrada) {
 }

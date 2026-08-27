@@ -1,223 +1,207 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
-import { CargaPickeador, Ola, OlaDetail, PendientePedido, UsuarioResponse } from '../core/models';
+import { ImportResultado, Ola, OlaDetail, Pedido, PedidoDetail } from '../core/models';
 
 @Component({
   selector: 'app-olas',
   standalone: true,
   imports: [FormsModule],
   template: `
-    <h2>Olas y asignación</h2>
+    <h2>Olas y facturas</h2>
+    <p class="muted">Sube el Excel de facturas a una ola <strong>ABIERTA</strong>. Al cerrarla queda para el corte del día.</p>
     @if (error) { <div class="alert error">{{ error }}</div> }
-    @if (alerta) {
-      <div class="alert warn">
-        ⚠️ {{ alerta }} <em>(La asignación se aplicó igual; esto es solo una advertencia.)</em>
-        @if (sugeridos.length) {
-          <div style="margin-top:6px">Con menos carga:
-            @for (s of sugeridos; track s.pickeadorId) {
-              <span class="badge">{{ s.nombre }} ({{ s.unidades }} und)</span>
-            }
-          </div>
-        }
+    @if (imp) {
+      <div class="alert success">
+        Importadas: {{ imp.importados }} · Errores: {{ imp.errores }}
+        @if (imp.mensajes.length) { <ul>@for (m of imp.mensajes; track m) { <li>{{ m }}</li> }</ul> }
       </div>
     }
-    @if (msg) { <div class="alert ok">{{ msg }}</div> }
 
-    <div class="card">
-      <h3>Nueva ola</h3>
-      <div class="row">
-        <div class="field" style="width:180px; margin:0">
-          <label>Código</label>
-          <input [(ngModel)]="codigo" placeholder="OLA-001">
+    <div class="cols">
+      <div class="card side">
+        <div class="side-head">
+          <h3>Olas</h3>
+          <button class="btn small" (click)="crearOla()">+ Nueva</button>
         </div>
-        <div class="field" style="width:180px; margin:0">
-          <label>Margen desequilibrio</label>
-          <input type="number" [(ngModel)]="margen">
-        </div>
-        <button class="btn" (click)="crear()" [disabled]="!codigo">Crear</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <table>
-        <thead><tr><th>Código</th><th>Estado</th><th>Pickeadores</th><th>Asignados</th><th></th></tr></thead>
-        <tbody>
-          @for (o of olas; track o.id) {
-            <tr [class.sel]="o.id === sel?.id">
-              <td><strong>{{ o.codigo }}</strong></td>
-              <td><span class="badge">{{ o.estado }}</span></td>
-              <td>{{ o.totalPickeadores }}</td>
-              <td>{{ o.totalAsignados }}</td>
-              <td><button class="btn ghost small" (click)="abrir(o)">Abrir</button></td>
-            </tr>
-          } @empty {
-            <tr><td colspan="5" class="muted">Sin olas.</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    @if (sel) {
-      <div class="card">
-        <h3>Ola {{ sel.codigo }} · pickeadores activos</h3>
-        <div class="row" style="gap:16px">
-          @for (u of pickeadores; track u.id) {
-            <label style="display:flex; align-items:center; gap:6px; font-weight:600; color:var(--text)">
-              <input type="checkbox" style="width:auto" [(ngModel)]="pickSel[u.id]" [ngModelOptions]="{standalone:true}"> {{ u.nombreCompleto }}
-            </label>
-          } @empty {
-            <span class="muted">No hay usuarios con rol PICKEADOR. Créalos en Usuarios.</span>
-          }
-        </div>
-        <button class="btn" style="margin-top:12px" (click)="guardarPickeadores()">Guardar pickeadores</button>
+        @for (o of olas; track o.id) {
+          <button class="ola" [class.sel]="sel?.id === o.id" (click)="verOla(o.id)">
+            <span class="cod">{{ o.codigo }}</span>
+            <span class="badge" [class.abierta]="o.estado === 'ABIERTA'">{{ o.estado }}</span>
+            <span class="muted">{{ o.totalPedidos }} ped.</span>
+          </button>
+        } @empty { <p class="muted">Sin olas. Crea una para empezar.</p> }
       </div>
 
-      <div class="card">
-        <h3>Carga por pickeador</h3>
-        <table>
-          <thead><tr><th>Pickeador</th><th>Pedidos</th><th>Unidades</th></tr></thead>
-          <tbody>
-            @for (c of sel.cargas; track c.pickeadorId) {
-              <tr><td>{{ c.nombre }}</td><td>{{ c.pedidos }}</td><td>{{ c.unidades }}</td></tr>
-            } @empty {
-              <tr><td colspan="3" class="muted">Sin pickeadores activos.</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      <div class="card">
-        <h3>Asignar pedidos</h3>
-        <div class="row">
-          <button class="btn" (click)="asignarAuto()" [disabled]="sel.cargas.length === 0">Asignar automático (equilibrado)</button>
-        </div>
-        <div class="row" style="margin-top:12px">
-          <div class="field" style="flex:1; min-width:220px; margin:0">
-            <label>Pedido pendiente</label>
-            <select [(ngModel)]="pedidoId">
-              <option [ngValue]="null">— pedido —</option>
-              @for (p of pendientes; track p.id) {
-                <option [ngValue]="p.id">{{ p.numeroFactura }} · {{ p.unidades }} und{{ p.cajaNombre ? ' · ' + p.cajaNombre : '' }}</option>
+      <div class="card main">
+        @if (!sel) {
+          <p class="muted">Elige o crea una ola.</p>
+        } @else {
+          <div class="main-head">
+            <div>
+              <h3>{{ sel.codigo }}
+                <span class="badge" [class.abierta]="sel.estado === 'ABIERTA'">{{ sel.estado }}</span>
+              </h3>
+            </div>
+            <div class="actions">
+              @if (sel.estado === 'ABIERTA') {
+                <label class="btn small" style="cursor:pointer">
+                  Importar facturas <input type="file" accept=".xlsx,.xls" (change)="importar($event)" hidden>
+                </label>
+                <button class="btn ghost small" (click)="cerrarOla()">Cerrar ola</button>
               }
-            </select>
+            </div>
           </div>
-          <div class="field" style="width:220px; margin:0">
-            <label>Pickeador</label>
-            <select [(ngModel)]="pickeadorId">
-              <option [ngValue]="null">— pickeador —</option>
-              @for (c of sel.cargas; track c.pickeadorId) { <option [ngValue]="c.pickeadorId">{{ c.nombre }}</option> }
-            </select>
-          </div>
-          <button class="btn" (click)="asignarManual()" [disabled]="pedidoId == null || pickeadorId == null">Asignar</button>
-        </div>
-        <p class="muted" style="margin-top:6px">Pendientes: {{ pendientes.length }}. Una factura no se divide entre pickeadores.</p>
-      </div>
 
-      <div class="card">
-        <h3>Asignaciones</h3>
-        <table>
-          <thead><tr><th>Factura</th><th>Cliente</th><th>Unidades</th><th>Pickeador</th><th></th></tr></thead>
-          <tbody>
-            @for (a of sel.asignaciones; track a.id) {
-              <tr>
-                <td>{{ a.numeroFactura }}</td><td>{{ a.cliente || '—' }}</td>
-                <td>{{ a.unidades }}</td><td>{{ a.pickeadorNombre }}</td>
-                <td><button class="btn ghost small" (click)="desasignar(a.id!)">Quitar</button></td>
-              </tr>
-            } @empty {
-              <tr><td colspan="5" class="muted">Sin asignaciones.</td></tr>
-            }
-          </tbody>
-        </table>
+          <table>
+            <thead><tr><th>Factura</th><th>Cliente</th><th>Ítems</th><th>Caja</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              @for (p of sel.pedidos; track p.id) {
+                <tr>
+                  <td>{{ p.numeroFactura }}</td>
+                  <td>{{ p.cliente ?? '—' }}</td>
+                  <td>{{ p.items }}</td>
+                  <td>{{ p.cajaNombre ?? 'sin caja' }}</td>
+                  <td>{{ p.estado }}</td>
+                  <td class="row-actions">
+                    <button class="btn ghost small" (click)="verPedido(p)">Ver</button>
+                    <button class="btn ghost small" (click)="imprimir(p)">Imprimir</button>
+                    @if (sel.estado === 'ABIERTA' && p.estado === 'PENDIENTE') {
+                      <button class="btn ghost small" (click)="eliminar(p)">Eliminar</button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="muted">Sin facturas. Importa un Excel.</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+
+    @if (detalle) {
+      <div class="backdrop" (click)="detalle = null">
+        <div class="modal" (click)="$event.stopPropagation()">
+          <div class="modal-head">
+            <h3>Factura {{ detalle.numeroFactura }}</h3>
+            <button class="btn ghost small" (click)="detalle = null">Cerrar</button>
+          </div>
+          <p class="muted">
+            Cliente: {{ detalle.cliente ?? '—' }} · Ola: {{ detalle.olaCodigo }} ·
+            Caja: {{ detalle.cajaNombre ?? 'sin caja' }} · Volumen: {{ detalle.volumenTotalCm3 ?? '—' }} cm³
+          </p>
+          <table>
+            <thead><tr><th>Posición</th><th>Código</th><th>Producto</th><th>Cant.</th></tr></thead>
+            <tbody>
+              @for (d of detalle.detalles; track d.productoId) {
+                <tr>
+                  <td>{{ d.posicionNumero != null ? 'Pos ' + d.posicionNumero : '—' }}</td>
+                  <td><code>{{ d.codigoBarras }}</code></td>
+                  <td>{{ d.nombre }}</td>
+                  <td>{{ d.cantidad }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     }
   `,
-  styles: [`tr.sel { outline: 2px solid var(--primary); }`],
+  styles: [`
+    .cols { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
+    .side-head, .main-head { display: flex; align-items: center; justify-content: space-between; }
+    .ola { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+      margin-top: 8px; cursor: pointer; }
+    .ola.sel { border-color: var(--primary); }
+    .ola .cod { font-weight: 600; flex: 1; font-size: 13px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2);
+      border: 1px solid var(--border); }
+    .badge.abierta { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .actions, .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    code { font-size: 12px; }
+    .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex;
+      align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+    .modal { background: var(--surface); border-radius: 12px; padding: 20px; max-width: 720px;
+      width: 100%; max-height: 85vh; overflow: auto; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } }
+  `],
 })
 export class OlasComponent implements OnInit {
   olas: Ola[] = [];
-  pickeadores: UsuarioResponse[] = [];
   sel: OlaDetail | null = null;
-  pendientes: PendientePedido[] = [];
-  pickSel: Record<number, boolean> = {};
-  codigo = '';
-  margen: number | null = 10;
-  pedidoId: number | null = null;
-  pickeadorId: number | null = null;
-  alerta: string | null = null;
-  sugeridos: CargaPickeador[] = [];
+  detalle: PedidoDetail | null = null;
+  imp: ImportResultado | null = null;
   error = '';
-  msg = '';
 
   constructor(private api: ApiService) {}
 
-  ngOnInit(): void {
-    this.cargar();
-    this.api.usuarios('PICKEADOR').subscribe((u) => (this.pickeadores = u));
+  ngOnInit(): void { this.cargar(); }
+
+  cargar(): void {
+    this.api.olas().subscribe({
+      next: (o) => (this.olas = o),
+      error: (e) => (this.error = e?.error?.message || 'No se pudieron cargar las olas (¿elegiste sede?).'),
+    });
   }
 
-  cargar(): void { this.api.olas().subscribe((o) => (this.olas = o)); }
-
-  crear(): void {
+  crearOla(): void {
     this.error = '';
-    this.api.crearOla(this.codigo, this.margen).subscribe({
-      next: () => { this.codigo = ''; this.cargar(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+    this.api.crearOla().subscribe({
+      next: (o) => { this.cargar(); this.verOla(o.id); },
+      error: (e) => (this.error = e?.error?.message || 'Error al crear la ola.'),
     });
   }
 
-  abrir(o: Ola): void {
-    this.alerta = null; this.msg = '';
-    this.api.ola(o.id).subscribe((d) => {
-      this.sel = d;
-      this.pickSel = {};
-      d.cargas.forEach((c) => (this.pickSel[c.pickeadorId] = true));
-    });
-    this.cargarPendientes();
+  verOla(id: number): void {
+    this.imp = null;
+    this.api.ola(id).subscribe((o) => (this.sel = o));
   }
 
-  cargarPendientes(): void { this.api.pendientes().subscribe((p) => (this.pendientes = p)); }
-
-  private refrescar(): void {
-    if (this.sel) { this.api.ola(this.sel.id).subscribe((d) => (this.sel = d)); }
-    this.cargarPendientes();
-    this.cargar();
-  }
-
-  guardarPickeadores(): void {
+  cerrarOla(): void {
     if (!this.sel) { return; }
-    const ids = Object.keys(this.pickSel).filter((k) => this.pickSel[+k]).map((k) => +k);
     this.error = '';
-    this.api.setPickeadores(this.sel.id, ids).subscribe({
-      next: (d) => { this.sel = d; this.msg = 'Pickeadores guardados.'; this.cargar(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+    this.api.cerrarOla(this.sel.id).subscribe({
+      next: () => { this.cargar(); this.verOla(this.sel!.id); },
+      error: (e) => (this.error = e?.error?.message || 'Error al cerrar la ola.'),
     });
   }
 
-  asignarManual(): void {
+  importar(ev: Event): void {
     if (!this.sel) { return; }
-    this.error = ''; this.alerta = null;
-    this.api.asignarManual(this.sel.id, this.pedidoId!, this.pickeadorId!).subscribe({
-      next: (r) => { this.alerta = r.alerta; this.sugeridos = r.sugeridos || []; this.pedidoId = null; this.refrescar(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+    this.error = ''; this.imp = null;
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) { return; }
+    this.api.importarFacturas(this.sel.id, file).subscribe({
+      next: (r) => { this.imp = r; this.verOla(this.sel!.id); this.cargar(); input.value = ''; },
+      error: (e) => { this.error = e?.error?.message || 'Error al importar.'; input.value = ''; },
     });
   }
 
-  asignarAuto(): void {
-    if (!this.sel) { return; }
-    this.error = ''; this.alerta = null;
-    this.api.asignarAutomatico(this.sel.id).subscribe({
-      next: () => { this.msg = 'Pedidos distribuidos.'; this.refrescar(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+  verPedido(p: Pedido): void {
+    this.api.pedido(p.id).subscribe((d) => (this.detalle = d));
+  }
+
+  imprimir(p: Pedido): void {
+    this.api.pickingListPdf(p.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      },
+      error: (e) => (this.error = e?.error?.message || 'Error al generar el PDF.'),
     });
   }
 
-  desasignar(asignacionId: number): void {
+  eliminar(p: Pedido): void {
     if (!this.sel) { return; }
-    this.api.desasignar(this.sel.id, asignacionId).subscribe({
-      next: () => this.refrescar(),
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+    this.error = '';
+    this.api.eliminarPedido(p.id).subscribe({
+      next: () => this.verOla(this.sel!.id),
+      error: (e) => (this.error = e?.error?.message || 'Error al eliminar.'),
     });
   }
 }

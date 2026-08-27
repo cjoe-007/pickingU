@@ -1,5 +1,6 @@
 package com.picku.repository;
 
+import com.picku.domain.EstadoPedido;
 import com.picku.domain.Pedido;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -8,13 +9,17 @@ import java.util.Optional;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
-    List<Pedido> findByEmpresaIdOrderByCreadoEnDesc(Long empresaId);
+    List<Pedido> findByOlaIdOrderByNumeroFactura(Long olaId);
 
-    Optional<Pedido> findByIdAndEmpresaId(Long id, Long empresaId);
+    List<Pedido> findBySedeIdAndEstadoOrderByCreadoEnDesc(Long sedeId, EstadoPedido estado);
 
-    Optional<Pedido> findByEmpresaIdAndNumeroFactura(Long empresaId, String numeroFactura);
+    List<Pedido> findBySedeIdOrderByCreadoEnDesc(Long sedeId);
 
-    List<Pedido> findByEmpresaIdAndEstadoOrderByCreadoEnDesc(Long empresaId, String estado);
+    Optional<Pedido> findByIdAndSedeId(Long id, Long sedeId);
 
-    List<Pedido> findByEmpresaIdAndEstadoInOrderByCreadoEnDesc(Long empresaId, List<String> estados);
+    Optional<Pedido> findBySedeIdAndNumeroFactura(Long sedeId, String numeroFactura);
+
+    boolean existsBySedeIdAndNumeroFactura(Long sedeId, String numeroFactura);
+
+    long countByOlaId(Long olaId);
 }

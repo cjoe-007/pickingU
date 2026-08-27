@@ -1,42 +1,32 @@
 package com.picku.service;
 
-import com.picku.domain.Caja;
-import com.picku.domain.Pedido;
-import com.picku.domain.PedidoDetalle;
-import com.picku.repository.CajaRepository;
+import com.picku.domain.Producto;
+import com.picku.domain.TipoProducto;
+import com.picku.repository.ProductoRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 
-/**
- * Cálculo automático de caja por volumen (cm³):
- * volumen_total = Σ(volumen_producto × cantidad); se asigna la caja más pequeña
- * cuyo volumen ≥ volumen_total. (Debe llamarse dentro de una transacción.)
- */
+/** Elige la caja (producto EMPAQUE) más pequeña cuyo volumen alcance el total. */
 @Service
 public class CajaCalculoService {
 
-    private final CajaRepository cajaRepository;
+    private final ProductoRepository productoRepository;
 
-    public CajaCalculoService(CajaRepository cajaRepository) {
-        this.cajaRepository = cajaRepository;
+    public CajaCalculoService(ProductoRepository productoRepository) {
+        this.productoRepository = productoRepository;
     }
 
-    public void calcular(Long empresaId, Pedido pedido) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (PedidoDetalle d : pedido.getDetalles()) {
-            BigDecimal vol = d.getProducto().getVolumenCm3();
-            if (vol != null) {
-                total = total.add(vol.multiply(d.getCantidad()));
-            }
+    /** Caja más pequeña con volumen ≥ total; null si ninguna alcanza (o total nulo). */
+    public Producto elegir(Long empresaId, BigDecimal volumenTotal) {
+        if (volumenTotal == null) {
+            return null;
         }
-        pedido.setVolumenTotalCm3(total);
-
-        final BigDecimal volumenTotal = total; // copia final: requerida para capturarla en la lambda
-        Caja elegida = cajaRepository.findByEmpresaIdOrderByVolumenCm3(empresaId).stream()
+        return productoRepository.findByEmpresaIdAndTipoOrderByNombre(empresaId, TipoProducto.EMPAQUE).stream()
+                .filter(c -> c.getVolumenCm3() != null)
                 .filter(c -> c.getVolumenCm3().compareTo(volumenTotal) >= 0)
-                .findFirst()
-                .orElse(null); // null = ninguna caja alcanza (o no hay cajas configuradas)
-        pedido.setCaja(elegida);
+                .min(Comparator.comparing(Producto::getVolumenCm3))
+                .orElse(null);
     }
 }

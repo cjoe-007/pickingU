@@ -8,13 +8,13 @@ import java.util.Optional;
 
 public interface MatriculaRepository extends JpaRepository<Matricula, Long> {
 
-    List<Matricula> findByPosicion_Linea_IdOrderByPosicion_Numero(Long lineaId);
+    List<Matricula> findByPosicionLineaIdOrderByPosicionNumero(Long lineaId);
 
     Optional<Matricula> findByPosicionId(Long posicionId);
 
-    List<Matricula> findByProductoId(Long productoId);
-
-    Optional<Matricula> findByIdAndEmpresaId(Long id, Long empresaId);
+    Optional<Matricula> findByIdAndPosicionLineaId(Long id, Long lineaId);
 
     boolean existsByProductoId(Long productoId);
+
+    long countByPosicionLineaIdAndPosicionNumeroGreaterThan(Long lineaId, Integer numero);
 }

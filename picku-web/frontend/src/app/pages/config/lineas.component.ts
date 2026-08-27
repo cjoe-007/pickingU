@@ -8,153 +8,103 @@ import { Linea, Posicion } from '../../core/models';
   standalone: true,
   imports: [FormsModule],
   template: `
+    <p class="muted">Líneas y posiciones son <strong>por sede</strong>. La línea 1 es la <em>base</em>;
+      las demás son <em>espejo</em> e idénticas (heredan posiciones y matrícula de la base).</p>
     @if (error) { <div class="alert error">{{ error }}</div> }
 
-    <div class="grid2">
-      <div class="card">
-        <h3>Líneas</h3>
-        <div class="row">
-          <div class="field" style="width:120px; margin:0">
-            <label>Número</label>
-            <input type="number" [(ngModel)]="nuevoNumero">
-          </div>
-          <button class="btn" (click)="crearLinea()" [disabled]="!nuevoNumero">Agregar</button>
-        </div>
-        <div class="row" style="margin-top:8px">
-          <div class="field" style="width:120px; margin:0">
-            <label>Generar 1..N</label>
-            <input type="number" [(ngModel)]="hastaLineas">
-          </div>
-          <button class="btn ghost" (click)="generarLineas()" [disabled]="!hastaLineas">Generar</button>
-        </div>
-
-        <table style="margin-top:14px">
-          <thead><tr><th>Línea</th><th>Posiciones</th><th></th></tr></thead>
-          <tbody>
-            @for (l of lineas; track l.id) {
-              <tr [class.sel]="l.id === selected?.id">
-                <td><strong>{{ l.numero }}</strong></td>
-                <td>{{ l.totalPosiciones }}</td>
-                <td style="white-space:nowrap">
-                  <button class="btn ghost small" (click)="ver(l)">Posiciones</button>
-                  <button class="btn ghost small" (click)="eliminarLinea(l)">Eliminar</button>
-                </td>
-              </tr>
-            } @empty {
-              <tr><td colspan="3" class="muted">Aún no hay líneas.</td></tr>
-            }
-          </tbody>
-        </table>
+    <div class="card">
+      <h3>¿Cuántas líneas tiene la sede?</h3>
+      <div class="row">
+        <input type="number" min="1" [(ngModel)]="cantLineas" style="width:120px">
+        <button class="btn" (click)="generarLineas()" [disabled]="!cantLineas">Aplicar</button>
+        <span class="muted">Crea 1 base + (n−1) espejos. Reducir quita espejos sobrantes.</span>
       </div>
+    </div>
 
-      <div class="card">
-        @if (selected) {
-          <h3>Posiciones · Línea {{ selected.numero }}</h3>
-          <div class="row">
-            <div class="field" style="width:120px; margin:0">
-              <label>Número</label>
-              <input type="number" [(ngModel)]="nuevaPos">
-            </div>
-            <button class="btn" (click)="crearPos()" [disabled]="!nuevaPos">Agregar</button>
-          </div>
-          <div class="row" style="margin-top:8px">
-            <div class="field" style="width:120px; margin:0">
-              <label>Generar 1..N</label>
-              <input type="number" [(ngModel)]="hastaPos">
-            </div>
-            <button class="btn ghost" (click)="generarPos()" [disabled]="!hastaPos">Generar</button>
-          </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>#</th><th>Tipo</th><th>Código de barras</th><th>Posiciones</th></tr></thead>
+        <tbody>
+          @for (l of lineas; track l.id) {
+            <tr>
+              <td>{{ l.numero }}</td>
+              <td>{{ l.esBase ? 'BASE' : 'Espejo' }}</td>
+              <td><code>{{ l.codigoBarras }}</code></td>
+              <td>{{ l.totalPosiciones }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="muted">Sin líneas. Define la cantidad arriba.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
 
-          <table style="margin-top:14px">
-            <thead><tr><th>Posición</th><th></th></tr></thead>
-            <tbody>
-              @for (p of posiciones; track p.id) {
-                <tr>
-                  <td>{{ p.numero }}</td>
-                  <td><button class="btn ghost small" (click)="eliminarPos(p)">Eliminar</button></td>
-                </tr>
-              } @empty {
-                <tr><td colspan="2" class="muted">Sin posiciones.</td></tr>
-              }
-            </tbody>
-          </table>
-        } @else {
-          <p class="muted">Selecciona una línea (botón «Posiciones») para configurar sus posiciones.</p>
-        }
+    <div class="card">
+      <h3>¿Cuántas posiciones tiene la línea?</h3>
+      <p class="muted">Se definen sobre la base y valen para todas las líneas de la sede.</p>
+      <div class="row">
+        <input type="number" min="0" [(ngModel)]="cantPosiciones" style="width:120px" [disabled]="!tieneBase">
+        <button class="btn" (click)="generarPosiciones()" [disabled]="!tieneBase">Aplicar</button>
       </div>
+      @if (posiciones.length) {
+        <div class="chips">
+          @for (p of posiciones; track p.id) { <span class="chip">Pos {{ p.numero }}</span> }
+        </div>
+      }
     </div>
   `,
   styles: [`
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
-    tr.sel { outline: 2px solid var(--primary); }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chip { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 3px 10px; font-size: 13px; }
+    code { font-size: 12px; }
   `],
 })
 export class LineasComponent implements OnInit {
   lineas: Linea[] = [];
   posiciones: Posicion[] = [];
-  selected: Linea | null = null;
-  nuevoNumero: number | null = null;
-  hastaLineas: number | null = null;
-  nuevaPos: number | null = null;
-  hastaPos: number | null = null;
+  cantLineas: number | null = null;
+  cantPosiciones: number | null = null;
   error = '';
 
   constructor(private api: ApiService) {}
 
   ngOnInit(): void { this.cargar(); }
 
-  cargar(): void { this.api.lineas().subscribe((l) => (this.lineas = l)); }
+  get tieneBase(): boolean { return this.lineas.some((l) => l.esBase); }
 
-  crearLinea(): void {
-    this.error = '';
-    this.api.crearLinea(this.nuevoNumero!).subscribe({
-      next: () => { this.nuevoNumero = null; this.cargar(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+  cargar(): void {
+    this.api.lineas().subscribe({
+      next: (l) => {
+        this.lineas = l;
+        this.cantLineas = l.length || null;
+        if (this.tieneBase) { this.cargarPosiciones(); }
+      },
+      error: (e) => (this.error = e?.error?.message || 'No se pudieron cargar las líneas (¿elegiste sede?).'),
+    });
+  }
+
+  cargarPosiciones(): void {
+    this.api.posiciones().subscribe({
+      next: (p) => { this.posiciones = p; this.cantPosiciones = p.length; },
+      error: () => { this.posiciones = []; },
     });
   }
 
   generarLineas(): void {
     this.error = '';
-    this.api.generarLineas(this.hastaLineas!).subscribe({
-      next: (l) => { this.lineas = l; this.hastaLineas = null; },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+    this.api.generarLineas(this.cantLineas!).subscribe({
+      next: (l) => { this.lineas = l; if (this.tieneBase) { this.cargarPosiciones(); } },
+      error: (e) => (this.error = e?.error?.message || 'Error al generar líneas.'),
     });
   }
 
-  eliminarLinea(l: Linea): void {
-    this.api.eliminarLinea(l.id).subscribe({
-      next: () => { if (this.selected?.id === l.id) { this.selected = null; this.posiciones = []; } this.cargar(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
-    });
-  }
-
-  ver(l: Linea): void { this.selected = l; this.cargarPos(); }
-
-  cargarPos(): void {
-    if (this.selected) { this.api.posiciones(this.selected.id).subscribe((p) => (this.posiciones = p)); }
-  }
-
-  crearPos(): void {
+  generarPosiciones(): void {
     this.error = '';
-    this.api.crearPosicion(this.selected!.id, this.nuevaPos!).subscribe({
-      next: () => { this.nuevaPos = null; this.cargarPos(); this.cargar(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
-    });
-  }
-
-  generarPos(): void {
-    this.error = '';
-    this.api.generarPosiciones(this.selected!.id, this.hastaPos!).subscribe({
-      next: (p) => { this.posiciones = p; this.hastaPos = null; this.cargar(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
-    });
-  }
-
-  eliminarPos(p: Posicion): void {
-    this.api.eliminarPosicion(p.id).subscribe({
-      next: () => { this.cargarPos(); this.cargar(); },
-      error: (e) => (this.error = e?.error?.message || 'Error.'),
+    this.api.generarPosiciones(this.cantPosiciones ?? 0).subscribe({
+      next: (p) => { this.posiciones = p; this.cantPosiciones = p.length; this.cargar(); },
+      error: (e) => (this.error = e?.error?.message || 'Error al generar posiciones.'),
     });
   }
 }

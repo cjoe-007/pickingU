@@ -20,14 +20,42 @@ export interface Empresa {
   id: number;
   nombre: string;
   activo: boolean;
+  sedes: number;
 }
 
+export interface EmpresaCreateBody {
+  nombre: string;
+  adminUsername: string;
+  adminPassword: string;
+  adminNombre: string;
+  sedeInicial?: string | null;
+}
+
+export interface Sede {
+  id: number;
+  empresaId: number;
+  nombre: string;
+  activo: boolean;
+}
+
+export interface SedeBody {
+  nombre: string;
+  activo: boolean;
+}
+
+// Perfiles asignables dentro de una empresa (SUPER_ADMIN no es asignable).
 export const ROLES = ['ADMIN', 'MATRICULADOR', 'PICKEADOR', 'PESADOR'];
 
-// ----- Configuración -----
+// ----- Configuración (v3) -----
+export type TipoProducto = 'PRODUCTO' | 'EMPAQUE';
+
 export interface Linea {
   id: number;
   numero: number;
+  tipo: 'BASE' | 'ESPEJO';
+  esBase: boolean;
+  lineaBaseId: number | null;
+  codigoBarras: string;
   activo: boolean;
   totalPosiciones: number;
 }
@@ -42,6 +70,7 @@ export interface Producto {
   id: number;
   codigoBarras: string;
   nombre: string;
+  tipo: TipoProducto;
   pesoGr: number | null;
   altoCm: number | null;
   anchoCm: number | null;
@@ -50,25 +79,23 @@ export interface Producto {
   activo: boolean;
 }
 
+export interface ProductoBody {
+  codigoBarras: string;
+  nombre: string;
+  tipo: TipoProducto;
+  pesoGr: number | null;
+  altoCm: number | null;
+  anchoCm: number | null;
+  largoCm: number | null;
+}
+
 export interface Matricula {
   id: number;
   posicionId: number;
   numeroPosicion: number;
-  lineaId: number;
-  lineaNumero: number;
   productoId: number;
   productoNombre: string;
-  codigoBarras: string;
-}
-
-export interface Caja {
-  id: number;
-  nombre: string;
-  largoCm: number;
-  anchoCm: number;
-  altoCm: number;
-  volumenCm3: number;
-  activo: boolean;
+  productoCodigoBarras: string;
 }
 
 export interface ImportResultado {
@@ -78,23 +105,16 @@ export interface ImportResultado {
   mensajes: string[];
 }
 
-export interface ProductoBody {
-  codigoBarras: string;
-  nombre: string;
-  pesoGr: number | null;
-  altoCm: number | null;
-  anchoCm: number | null;
-  largoCm: number | null;
+// ----- Olas y pedidos (v3) -----
+export interface Ola {
+  id: number;
+  codigo: string;
+  estado: 'ABIERTA' | 'CERRADA';
+  creadoEn: string | null;
+  cerradoEn: string | null;
+  totalPedidos: number;
 }
 
-export interface CajaBody {
-  nombre: string;
-  largoCm: number | null;
-  anchoCm: number | null;
-  altoCm: number | null;
-}
-
-// ----- Pedidos -----
 export interface Pedido {
   id: number;
   numeroFactura: string;
@@ -106,14 +126,21 @@ export interface Pedido {
   cajaNombre: string | null;
 }
 
+export interface OlaDetail {
+  id: number;
+  codigo: string;
+  estado: 'ABIERTA' | 'CERRADA';
+  pedidos: Pedido[];
+}
+
 export interface PedidoDetalle {
   productoId: number;
   codigoBarras: string;
   nombre: string;
   cantidad: number;
-  volumenUnitCm3: number | null;
-  subtotalCm3: number | null;
+  cantidadPickeada: number;
   estado: string;
+  posicionNumero: number | null;
 }
 
 export interface PedidoDetail {
@@ -121,71 +148,62 @@ export interface PedidoDetail {
   numeroFactura: string;
   cliente: string | null;
   estado: string;
+  olaCodigo: string;
   volumenTotalCm3: number | null;
   cajaId: number | null;
   cajaNombre: string | null;
   detalles: PedidoDetalle[];
 }
 
-// ----- Olas / asignación -----
-export interface Ola {
-  id: number;
-  codigo: string;
-  estado: string;
-  margenDesequilibrio: number;
-  totalPickeadores: number;
-  totalAsignados: number;
+// ----- Picking por escaneo (v3) -----
+export interface LineaScan {
+  lineaId: number;
+  numero: number;
+  tipo: string;
+  codigoBarras: string;
+  sedeId: number;
+  sedeNombre: string;
+  empresaNombre: string;
 }
 
-export interface CargaPickeador {
-  pickeadorId: number;
+export interface WizardItem {
+  pedidoDetalleId: number;
+  productoId: number;
+  codigoBarras: string;
   nombre: string;
-  pedidos: number;
-  unidades: number;
+  cantidad: number;
+  cantidadPickeada: number;
+  estado: string;
+  posicionNumero: number | null;
 }
 
-export interface AsignacionItem {
-  id: number | null;
+export interface WizardResponse {
   pedidoId: number;
   numeroFactura: string;
   cliente: string | null;
-  unidades: number;
-  pickeadorId: number;
-  pickeadorNombre: string;
-}
-
-export interface OlaDetail {
-  id: number;
-  codigo: string;
   estado: string;
-  margenDesequilibrio: number;
-  cargas: CargaPickeador[];
-  asignaciones: AsignacionItem[];
-}
-
-export interface PendientePedido {
-  id: number;
-  numeroFactura: string;
-  cliente: string | null;
-  items: number;
-  unidades: number;
   cajaNombre: string | null;
+  noMatriculados: number;
+  items: WizardItem[];
 }
 
-export interface AsignacionResultado {
-  asignacion: AsignacionItem;
-  alerta: string | null;
-  sugeridos: CargaPickeador[];
-  cargas: CargaPickeador[];
+export interface PickResultado {
+  pedidoDetalleId: number;
+  codigoBarras: string;
+  cantidad: number;
+  cantidadPickeada: number;
+  detalleEstado: string;
+  pedidoEstado: string;
 }
 
-// ----- Pesaje -----
+// ----- Pesaje (v3) -----
 export interface PesajePendiente {
   pedidoId: number;
   numeroFactura: string;
   cliente: string | null;
   estado: string;
   cajaNombre: string | null;
+  pesoCajaGr: number | null;
   pesoEsperadoGr: number;
 }
 
@@ -201,7 +219,7 @@ export interface IncompletoFaltante {
   codigoBarras: string;
   nombre: string;
   cantidadSolicitada: number;
-  cantidadEncontrada: number;
+  cantidadPickeada: number;
   cantidadFaltante: number;
 }
 
@@ -213,45 +231,21 @@ export interface Incompleto {
   faltantes: IncompletoFaltante[];
 }
 
-// ----- Pickeador (web) -----
-export interface PickeadorPedido {
-  pedidoId: number;
-  numeroFactura: string;
-  cliente: string | null;
-  estado: string;
-  items: number;
-  pendientes: number;
-  cajaNombre: string | null;
-}
-
-export interface WizardItem {
-  pedidoDetalleId: number;
-  codigoBarras: string;
-  nombre: string;
-  cantidad: number;
-  cantidadPickeada: number;
-  estado: string;
-  lineaNumero: number | null;
-  posicionNumero: number | null;
-}
-
-export interface PickResultado {
-  pedidoDetalleId: number;
-  estadoProducto: string;
-  pedidoEstado: string;
-}
-
-// ----- Auditoría -----
+// ----- Auditoría (v3) -----
 export interface Auditoria {
   id: number;
-  fecha: string;
+  fecha: string | null;
+  sedeId: number | null;
+  lineaId: number | null;
   usuario: string | null;
   rol: string | null;
-  pedidoId: number | null;
+  numeroFactura: string | null;
   accion: string;
   estadoAnterior: string | null;
   estadoNuevo: string | null;
+  pickeador: string | null;
+  pesador: string | null;
   faltantes: string | null;
   peso: number | null;
-  resultadoValidacion: string | null;
+  resultado: string | null;
 }

@@ -3,10 +3,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AsignacionResultado, Auditoria, Caja, CajaBody, CargaPickeador, Empresa, Incompleto,
-  ImportResultado, Linea, Matricula, Ola, OlaDetail, Pedido, PedidoDetail, PendientePedido,
-  PesajePendiente, PesajeResultado, PickeadorPedido, PickResultado, Posicion, Producto,
-  ProductoBody, UsuarioResponse, WizardItem,
+  Auditoria, Empresa, EmpresaCreateBody, Incompleto, ImportResultado, Linea, LineaScan, Matricula,
+  Ola, OlaDetail, Pedido, PedidoDetail, PesajePendiente, PesajeResultado, PickResultado, Posicion,
+  Producto, ProductoBody, Sede, SedeBody, UsuarioResponse, WizardResponse,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -31,23 +30,23 @@ export class ApiService {
   activarUsuario(id: number): Observable<void> { return this.http.post<void>(`${this.base}/usuarios/${id}/activar`, {}); }
   desactivarUsuario(id: number): Observable<void> { return this.http.post<void>(`${this.base}/usuarios/${id}/desactivar`, {}); }
 
-  // ===== Empresas =====
+  // ===== Empresas (SUPER_ADMIN) =====
   empresas(): Observable<Empresa[]> { return this.http.get<Empresa[]>(`${this.base}/empresas`); }
-  crearEmpresa(nombre: string): Observable<Empresa> { return this.http.post<Empresa>(`${this.base}/empresas`, { nombre }); }
+  crearEmpresa(body: EmpresaCreateBody): Observable<Empresa> { return this.http.post<Empresa>(`${this.base}/empresas`, body); }
+  activarEmpresa(id: number): Observable<Empresa> { return this.http.post<Empresa>(`${this.base}/empresas/${id}/activar`, {}); }
+  desactivarEmpresa(id: number): Observable<Empresa> { return this.http.post<Empresa>(`${this.base}/empresas/${id}/desactivar`, {}); }
 
-  // ===== Config: Líneas y Posiciones =====
-  lineas(): Observable<Linea[]> { return this.http.get<Linea[]>(`${this.base}/config/lineas`); }
-  crearLinea(numero: number): Observable<Linea> { return this.http.post<Linea>(`${this.base}/config/lineas`, { numero }); }
-  generarLineas(hasta: number): Observable<Linea[]> { return this.http.post<Linea[]>(`${this.base}/config/lineas/generar`, { hasta }); }
-  eliminarLinea(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/config/lineas/${id}`); }
+  // ===== Sedes (por empresa) =====
+  sedes(): Observable<Sede[]> { return this.http.get<Sede[]>(`${this.base}/sedes`); }
+  crearSede(body: SedeBody): Observable<Sede> { return this.http.post<Sede>(`${this.base}/sedes`, body); }
+  actualizarSede(id: number, body: SedeBody): Observable<Sede> { return this.http.put<Sede>(`${this.base}/sedes/${id}`, body); }
 
-  posiciones(lineaId: number): Observable<Posicion[]> { return this.http.get<Posicion[]>(`${this.base}/config/lineas/${lineaId}/posiciones`); }
-  crearPosicion(lineaId: number, numero: number): Observable<Posicion> { return this.http.post<Posicion>(`${this.base}/config/lineas/${lineaId}/posiciones`, { numero }); }
-  generarPosiciones(lineaId: number, hasta: number): Observable<Posicion[]> { return this.http.post<Posicion[]>(`${this.base}/config/lineas/${lineaId}/posiciones/generar`, { hasta }); }
-  eliminarPosicion(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/config/lineas/posiciones/${id}`); }
-
-  // ===== Config: Productos =====
-  productos(): Observable<Producto[]> { return this.http.get<Producto[]>(`${this.base}/config/productos`); }
+  // ===== Config: Productos y cajas (por empresa) =====
+  productos(tipo?: string): Observable<Producto[]> {
+    let params = new HttpParams();
+    if (tipo) { params = params.set('tipo', tipo); }
+    return this.http.get<Producto[]>(`${this.base}/config/productos`, { params });
+  }
   crearProducto(body: ProductoBody): Observable<Producto> { return this.http.post<Producto>(`${this.base}/config/productos`, body); }
   actualizarProducto(id: number, body: ProductoBody): Observable<Producto> { return this.http.put<Producto>(`${this.base}/config/productos/${id}`, body); }
   eliminarProducto(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/config/productos/${id}`); }
@@ -57,73 +56,74 @@ export class ApiService {
     return this.http.post<ImportResultado>(`${this.base}/config/productos/importar`, fd);
   }
 
-  // ===== Config: Matrículas =====
-  matriculas(lineaId: number): Observable<Matricula[]> {
-    return this.http.get<Matricula[]>(`${this.base}/config/matriculas`, { params: new HttpParams().set('lineaId', String(lineaId)) });
-  }
+  // ===== Config: Líneas (por sede; base + espejos) =====
+  lineas(): Observable<Linea[]> { return this.http.get<Linea[]>(`${this.base}/config/lineas`); }
+  generarLineas(cantidad: number): Observable<Linea[]> { return this.http.post<Linea[]>(`${this.base}/config/lineas/generar`, { cantidad }); }
+  lineaCodigos(): Observable<string[]> { return this.http.get<string[]>(`${this.base}/config/lineas/codigos`); }
+
+  // ===== Config: Posiciones (línea base de la sede) =====
+  posiciones(): Observable<Posicion[]> { return this.http.get<Posicion[]>(`${this.base}/config/posiciones`); }
+  generarPosiciones(cantidad: number): Observable<Posicion[]> { return this.http.post<Posicion[]>(`${this.base}/config/posiciones/generar`, { cantidad }); }
+
+  // ===== Config: Matrículas (línea base de la sede) =====
+  matriculas(): Observable<Matricula[]> { return this.http.get<Matricula[]>(`${this.base}/config/matriculas`); }
   asignarMatricula(posicionId: number, productoId: number): Observable<Matricula> {
     return this.http.post<Matricula>(`${this.base}/config/matriculas`, { posicionId, productoId });
   }
   eliminarMatricula(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/config/matriculas/${id}`); }
 
-  // ===== Config: Cajas =====
-  cajas(): Observable<Caja[]> { return this.http.get<Caja[]>(`${this.base}/config/cajas`); }
-  crearCaja(body: CajaBody): Observable<Caja> { return this.http.post<Caja>(`${this.base}/config/cajas`, body); }
-  actualizarCaja(id: number, body: CajaBody): Observable<Caja> { return this.http.put<Caja>(`${this.base}/config/cajas/${id}`, body); }
-  eliminarCaja(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/config/cajas/${id}`); }
-
-  // ===== Pedidos =====
-  pedidos(): Observable<Pedido[]> { return this.http.get<Pedido[]>(`${this.base}/pedidos`); }
-  pedido(id: number): Observable<PedidoDetail> { return this.http.get<PedidoDetail>(`${this.base}/pedidos/${id}`); }
-  importarPedidos(file: File): Observable<ImportResultado> {
+  // ===== Olas (por sede) =====
+  olas(): Observable<Ola[]> { return this.http.get<Ola[]>(`${this.base}/olas`); }
+  crearOla(codigo?: string): Observable<Ola> { return this.http.post<Ola>(`${this.base}/olas`, { codigo: codigo ?? null }); }
+  ola(id: number): Observable<OlaDetail> { return this.http.get<OlaDetail>(`${this.base}/olas/${id}`); }
+  cerrarOla(id: number): Observable<Ola> { return this.http.post<Ola>(`${this.base}/olas/${id}/cerrar`, {}); }
+  importarFacturas(olaId: number, file: File): Observable<ImportResultado> {
     const fd = new FormData();
     fd.append('file', file);
-    return this.http.post<ImportResultado>(`${this.base}/pedidos/importar`, fd);
+    return this.http.post<ImportResultado>(`${this.base}/olas/${olaId}/importar`, fd);
   }
+
+  // ===== Pedidos (por sede) =====
+  pedidos(olaId?: number): Observable<Pedido[]> {
+    let params = new HttpParams();
+    if (olaId != null) { params = params.set('olaId', String(olaId)); }
+    return this.http.get<Pedido[]>(`${this.base}/pedidos`, { params });
+  }
+  pedido(id: number): Observable<PedidoDetail> { return this.http.get<PedidoDetail>(`${this.base}/pedidos/${id}`); }
   eliminarPedido(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/pedidos/${id}`); }
-
-  // ===== Olas / asignación =====
-  olas(): Observable<Ola[]> { return this.http.get<Ola[]>(`${this.base}/olas`); }
-  crearOla(codigo: string, margenDesequilibrio: number | null): Observable<Ola> {
-    return this.http.post<Ola>(`${this.base}/olas`, { codigo, margenDesequilibrio });
-  }
-  ola(id: number): Observable<OlaDetail> { return this.http.get<OlaDetail>(`${this.base}/olas/${id}`); }
-  setPickeadores(id: number, pickeadorIds: number[]): Observable<OlaDetail> {
-    return this.http.put<OlaDetail>(`${this.base}/olas/${id}/pickeadores`, { pickeadorIds });
-  }
-  pendientes(): Observable<PendientePedido[]> { return this.http.get<PendientePedido[]>(`${this.base}/olas/pendientes`); }
-  asignarManual(id: number, pedidoId: number, pickeadorId: number): Observable<AsignacionResultado> {
-    return this.http.post<AsignacionResultado>(`${this.base}/olas/${id}/asignar`, { pedidoId, pickeadorId });
-  }
-  asignarAutomatico(id: number): Observable<CargaPickeador[]> {
-    return this.http.post<CargaPickeador[]>(`${this.base}/olas/${id}/asignar-automatico`, {});
-  }
-  desasignar(id: number, asignacionId: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/olas/${id}/asignaciones/${asignacionId}`);
+  pickingListPdf(id: number): Observable<Blob> {
+    return this.http.get(`${this.base}/pedidos/${id}/picking-list`, { responseType: 'blob' });
   }
 
-  // ===== Pesaje =====
+  // ===== Picking por escaneo =====
+  escanearLinea(codigo: string): Observable<LineaScan> {
+    return this.http.post<LineaScan>(`${this.base}/pickeador/linea`, { codigo });
+  }
+  escanearFactura(lineaCodigo: string, numeroFactura: string): Observable<WizardResponse> {
+    return this.http.post<WizardResponse>(`${this.base}/pickeador/factura`, { lineaCodigo, numeroFactura });
+  }
+  pickItems(pedidoId: number): Observable<WizardResponse> {
+    return this.http.get<WizardResponse>(`${this.base}/pickeador/pedido/${pedidoId}`);
+  }
+  pick(pedidoId: number, codigoBarras: string): Observable<PickResultado> {
+    return this.http.post<PickResultado>(`${this.base}/pickeador/pick`, { pedidoId, codigoBarras });
+  }
+  faltante(pedidoDetalleId: number, cantidadEncontrada?: number | null): Observable<PickResultado> {
+    return this.http.post<PickResultado>(`${this.base}/pickeador/faltante`,
+      { pedidoDetalleId, cantidadEncontrada: cantidadEncontrada ?? null });
+  }
+
+  // ===== Pesaje (por sede) =====
   pesajePendientes(): Observable<PesajePendiente[]> { return this.http.get<PesajePendiente[]>(`${this.base}/pesaje/pendientes`); }
   pesajeIncompletos(): Observable<Incompleto[]> { return this.http.get<Incompleto[]>(`${this.base}/pesaje/incompletos`); }
   pesar(pedidoId: number, pesoRealGr: number): Observable<PesajeResultado> {
     return this.http.post<PesajeResultado>(`${this.base}/pesaje`, { pedidoId, pesoRealGr });
   }
 
-  // ===== Pickeador (web, para pruebas) =====
-  miPickingPedidos(): Observable<PickeadorPedido[]> { return this.http.get<PickeadorPedido[]>(`${this.base}/pickeador/pedidos`); }
-  miPickingItems(pedidoId: number): Observable<WizardItem[]> { return this.http.get<WizardItem[]>(`${this.base}/pickeador/pedidos/${pedidoId}/items`); }
-  pickearItem(pedidoDetalleId: number, codigoBarras: string): Observable<PickResultado> {
-    return this.http.post<PickResultado>(`${this.base}/pickeador/pick`, { pedidoDetalleId, codigoBarras });
-  }
-  faltanteItem(pedidoDetalleId: number, cantidadEncontrada: number | null): Observable<PickResultado> {
-    return this.http.post<PickResultado>(`${this.base}/pickeador/faltante`, { pedidoDetalleId, cantidadEncontrada });
-  }
-
-  // ===== Auditoría =====
-  auditoria(accion?: string, pedidoId?: number): Observable<Auditoria[]> {
+  // ===== Auditoría (por empresa) =====
+  auditoria(accion?: string): Observable<Auditoria[]> {
     let params = new HttpParams();
     if (accion) { params = params.set('accion', accion); }
-    if (pedidoId != null) { params = params.set('pedidoId', String(pedidoId)); }
     return this.http.get<Auditoria[]>(`${this.base}/auditoria`, { params });
   }
 }

@@ -1,17 +1,19 @@
 package com.picku.web.dto;
 
-import java.math.BigDecimal;
-
 public record AuditoriaResponse(
         Long id,
         String fecha,
+        Long sedeId,
+        Long lineaId,
         String usuario,
         String rol,
-        Long pedidoId,
+        String numeroFactura,
         String accion,
         String estadoAnterior,
         String estadoNuevo,
+        String pickeador,
+        String pesador,
         String faltantes,
-        BigDecimal peso,
-        String resultadoValidacion) {
+        Integer peso,
+        String resultado) {
 }

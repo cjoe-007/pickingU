@@ -9,7 +9,7 @@ import lombok.Setter;
 
 /**
  * Perfil / rol del sistema. Filas sembradas por Flyway (ids fijos):
- * 1=ADMIN, 2=MATRICULADOR, 3=PESADOR.
+ * 1=SUPER_ADMIN, 2=ADMIN, 3=MATRICULADOR, 4=PICKEADOR, 5=PESADOR.
  */
 @Entity
 @Table(name = "perfil")

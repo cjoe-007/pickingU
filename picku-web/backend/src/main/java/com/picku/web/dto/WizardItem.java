@@ -1,14 +1,12 @@
 package com.picku.web.dto;
 
-import java.math.BigDecimal;
-
-public record WizardItemResponse(
+public record WizardItem(
         Long pedidoDetalleId,
+        Long productoId,
         String codigoBarras,
         String nombre,
-        BigDecimal cantidad,
-        BigDecimal cantidadPickeada,
+        int cantidad,
+        int cantidadPickeada,
         String estado,
-        Integer lineaNumero,
         Integer posicionNumero) {
 }

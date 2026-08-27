@@ -3,6 +3,8 @@ import { ShellComponent } from './pages/shell.component';
 import { ConfigComponent } from './pages/config/config.component';
 import { authGuard } from './core/auth.guard';
 
+// PickU v3 — F1 (cimientos) + F2 (configuración por sede).
+// Las rutas operativas (pedidos/olas, pesaje, picking, auditoría) llegan en F3+.
 export const routes: Routes = [
   {
     path: 'login',
@@ -15,36 +17,16 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'cuenta' },
       {
-        path: 'usuarios',
-        loadComponent: () => import('./pages/usuarios.component').then((m) => m.UsuariosComponent),
-      },
-      {
         path: 'empresas',
         loadComponent: () => import('./pages/empresas.component').then((m) => m.EmpresasComponent),
       },
       {
-        path: 'cuenta',
-        loadComponent: () => import('./pages/cuenta.component').then((m) => m.CuentaComponent),
+        path: 'sedes',
+        loadComponent: () => import('./pages/sedes.component').then((m) => m.SedesComponent),
       },
       {
-        path: 'pedidos',
-        loadComponent: () => import('./pages/pedidos.component').then((m) => m.PedidosComponent),
-      },
-      {
-        path: 'olas',
-        loadComponent: () => import('./pages/olas.component').then((m) => m.OlasComponent),
-      },
-      {
-        path: 'pesaje',
-        loadComponent: () => import('./pages/pesaje.component').then((m) => m.PesajeComponent),
-      },
-      {
-        path: 'mi-picking',
-        loadComponent: () => import('./pages/mipicking.component').then((m) => m.MiPickingComponent),
-      },
-      {
-        path: 'auditoria',
-        loadComponent: () => import('./pages/auditoria.component').then((m) => m.AuditoriaComponent),
+        path: 'usuarios',
+        loadComponent: () => import('./pages/usuarios.component').then((m) => m.UsuariosComponent),
       },
       {
         path: 'config',
@@ -56,6 +38,26 @@ export const routes: Routes = [
           { path: 'matriculacion', loadComponent: () => import('./pages/config/matriculacion.component').then((m) => m.MatriculacionComponent) },
           { path: 'cajas', loadComponent: () => import('./pages/config/cajas.component').then((m) => m.CajasComponent) },
         ],
+      },
+      {
+        path: 'olas',
+        loadComponent: () => import('./pages/olas.component').then((m) => m.OlasComponent),
+      },
+      {
+        path: 'mi-picking',
+        loadComponent: () => import('./pages/mipicking.component').then((m) => m.MiPickingComponent),
+      },
+      {
+        path: 'pesaje',
+        loadComponent: () => import('./pages/pesaje.component').then((m) => m.PesajeComponent),
+      },
+      {
+        path: 'auditoria',
+        loadComponent: () => import('./pages/auditoria.component').then((m) => m.AuditoriaComponent),
+      },
+      {
+        path: 'cuenta',
+        loadComponent: () => import('./pages/cuenta.component').then((m) => m.CuentaComponent),
       },
     ],
   },

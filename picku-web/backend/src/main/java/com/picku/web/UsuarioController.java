@@ -1,6 +1,6 @@
 package com.picku.web;
 
-import com.picku.repository.UsuarioRepository;
+import com.picku.security.EmpresaActual;
 import com.picku.service.UsuarioService;
 import com.picku.web.dto.UsuarioCreateRequest;
 import com.picku.web.dto.UsuarioResponse;
@@ -18,11 +18,11 @@ import java.util.List;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
-    private final UsuarioRepository usuarioRepository;
+    private final EmpresaActual empresaActual;
 
-    public UsuarioController(UsuarioService usuarioService, UsuarioRepository usuarioRepository) {
+    public UsuarioController(UsuarioService usuarioService, EmpresaActual empresaActual) {
         this.usuarioService = usuarioService;
-        this.usuarioRepository = usuarioRepository;
+        this.empresaActual = empresaActual;
     }
 
     @GetMapping
@@ -57,7 +57,6 @@ public class UsuarioController {
     }
 
     private Long empresaActual(Authentication auth) {
-        return usuarioRepository.findByUsername(auth.getName()).orElseThrow()
-                .getEmpresa().getId();
+        return empresaActual.id(auth);
     }
 }

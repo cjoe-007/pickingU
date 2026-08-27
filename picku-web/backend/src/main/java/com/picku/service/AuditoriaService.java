@@ -1,70 +1,117 @@
 package com.picku.service;
 
 import com.picku.domain.Auditoria;
+import com.picku.domain.Pedido;
+import com.picku.domain.Perfil;
+import com.picku.domain.Sede;
 import com.picku.domain.Usuario;
 import com.picku.repository.AuditoriaRepository;
-import com.picku.repository.UsuarioRepository;
 import com.picku.web.dto.AuditoriaResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
+/** Trazabilidad: registra acciones y las lista por empresa (acotando por sede/acción). */
 @Service
 public class AuditoriaService {
 
-    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
     private final AuditoriaRepository auditoriaRepository;
-    private final UsuarioRepository usuarioRepository;
 
-    public AuditoriaService(AuditoriaRepository auditoriaRepository, UsuarioRepository usuarioRepository) {
+    public AuditoriaService(AuditoriaRepository auditoriaRepository) {
         this.auditoriaRepository = auditoriaRepository;
-        this.usuarioRepository = usuarioRepository;
     }
 
-    /** Registra un evento de trazabilidad (campos no aplicables = null). */
-    @Transactional
-    public void registrar(Long empresaId, Long usuarioId, String rol, Long pedidoId, String accion,
-                          String estadoAnterior, String estadoNuevo, Long pickeadorId, Long pesadorId,
-                          String faltantes, BigDecimal peso, String resultadoValidacion) {
-        Auditoria a = new Auditoria();
-        a.setEmpresaId(empresaId);
-        a.setUsuarioId(usuarioId);
-        a.setRol(rol);
-        a.setPedidoId(pedidoId);
-        a.setAccion(accion);
-        a.setEstadoAnterior(estadoAnterior);
-        a.setEstadoNuevo(estadoNuevo);
-        a.setPickeadorId(pickeadorId);
-        a.setPesadorId(pesadorId);
-        a.setFaltantes(faltantes);
-        a.setPeso(peso);
-        a.setResultadoValidacion(resultadoValidacion);
+    // --------------------------------------------------------- Registro
+
+    public void importacion(Usuario actor, Sede sede, int importados, int errores) {
+        Auditoria a = base(actor, "IMPORTACION");
+        a.setSedeId(sede.getId());
+        a.setResultado(importados + " importadas, " + errores + " con error");
         auditoriaRepository.save(a);
     }
 
+    public void tomaFactura(Usuario actor, Pedido pedido, Long lineaId) {
+        Auditoria a = pedidoBase(actor, "TOMA_FACTURA", pedido);
+        a.setLineaId(lineaId);
+        a.setEstadoNuevo(pedido.getEstado().name());
+        auditoriaRepository.save(a);
+    }
+
+    public void pick(Usuario actor, Pedido pedido, Long lineaId, String productoNombre) {
+        Auditoria a = pedidoBase(actor, "PICK", pedido);
+        a.setLineaId(lineaId);
+        a.setEstadoNuevo(pedido.getEstado().name());
+        a.setResultado(productoNombre);
+        auditoriaRepository.save(a);
+    }
+
+    public void faltante(Usuario actor, Pedido pedido, Long lineaId, String faltanteTexto) {
+        Auditoria a = pedidoBase(actor, "FALTANTE", pedido);
+        a.setLineaId(lineaId);
+        a.setEstadoNuevo(pedido.getEstado().name());
+        a.setFaltantes(faltanteTexto);
+        auditoriaRepository.save(a);
+    }
+
+    public void pesaje(Usuario actor, Pedido pedido, int pesoReal, String resultado) {
+        Auditoria a = pedidoBase(actor, "PESAJE", pedido);
+        a.setEstadoNuevo(pedido.getEstado().name());
+        a.setPeso(pesoReal);
+        a.setResultado(resultado);
+        a.setPesador(actor.getNombreCompleto());
+        auditoriaRepository.save(a);
+    }
+
+    // --------------------------------------------------------- Consulta
+
     @Transactional(readOnly = true)
-    public List<AuditoriaResponse> listar(Long empresaId, String accion, Long pedidoId) {
-        List<Auditoria> filas = auditoriaRepository.findTop500ByEmpresaIdOrderByFechaDesc(empresaId).stream()
+    public List<AuditoriaResponse> listar(Long empresaId, Long sedeId, String accion) {
+        List<Auditoria> filas = (sedeId != null)
+                ? auditoriaRepository.findTop500ByEmpresaIdAndSedeIdOrderByFechaDesc(empresaId, sedeId)
+                : auditoriaRepository.findTop500ByEmpresaIdOrderByFechaDesc(empresaId);
+        return filas.stream()
                 .filter(a -> accion == null || accion.isBlank() || a.getAccion().equalsIgnoreCase(accion))
-                .filter(a -> pedidoId == null || pedidoId.equals(a.getPedidoId()))
+                .map(this::toResponse)
                 .toList();
+    }
 
-        Map<Long, String> nombres = usuarioRepository.findAllById(
-                        filas.stream().map(Auditoria::getUsuarioId).filter(java.util.Objects::nonNull).distinct().toList())
-                .stream().collect(Collectors.toMap(Usuario::getId, Usuario::getNombreCompleto, (a, b) -> a));
+    // --------------------------------------------------------- Helpers
 
-        return filas.stream().map(a -> new AuditoriaResponse(
-                a.getId(),
-                a.getFecha() != null ? a.getFecha().format(FECHA) : null,
-                a.getUsuarioId() != null ? nombres.getOrDefault(a.getUsuarioId(), "#" + a.getUsuarioId()) : null,
-                a.getRol(), a.getPedidoId(), a.getAccion(),
-                a.getEstadoAnterior(), a.getEstadoNuevo(), a.getFaltantes(), a.getPeso(), a.getResultadoValidacion()))
-                .toList();
+    private Auditoria base(Usuario actor, String accion) {
+        Auditoria a = new Auditoria();
+        a.setEmpresaId(actor.getEmpresa() == null ? null : actor.getEmpresa().getId());
+        a.setUsuarioId(actor.getId());
+        a.setUsuarioNombre(actor.getNombreCompleto());
+        a.setRol(rol(actor));
+        a.setAccion(accion);
+        return a;
+    }
+
+    private Auditoria pedidoBase(Usuario actor, String accion, Pedido pedido) {
+        Auditoria a = base(actor, accion);
+        a.setSedeId(pedido.getSede().getId());
+        a.setPedidoId(pedido.getId());
+        a.setNumeroFactura(pedido.getNumeroFactura());
+        if (pedido.getPickeador() != null) {
+            a.setPickeador(pedido.getPickeador().getNombreCompleto());
+        }
+        return a;
+    }
+
+    private String rol(Usuario actor) {
+        return actor.getPerfiles().stream()
+                .map(Perfil::getCodigo)
+                .sorted()
+                .findFirst()
+                .orElse(null);
+    }
+
+    private AuditoriaResponse toResponse(Auditoria a) {
+        return new AuditoriaResponse(
+                a.getId(), a.getFecha() == null ? null : a.getFecha().toString(),
+                a.getSedeId(), a.getLineaId(), a.getUsuarioNombre(), a.getRol(),
+                a.getNumeroFactura(), a.getAccion(), a.getEstadoAnterior(), a.getEstadoNuevo(),
+                a.getPickeador(), a.getPesador(), a.getFaltantes(), a.getPeso(), a.getResultado());
     }
 }

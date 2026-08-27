@@ -5,10 +5,9 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
-import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
-/** Traza de acciones. Columnas de referencia (pedido/pickeador/pesador) como ids planos. */
+/** Registro de trazabilidad (columnas planas para lectura rápida, sin joins). */
 @Entity
 @Table(name = "auditoria")
 @Getter
@@ -22,8 +21,17 @@ public class Auditoria {
     @Column(name = "empresa_id", nullable = false)
     private Long empresaId;
 
+    @Column(name = "sede_id")
+    private Long sedeId;
+
+    @Column(name = "linea_id")
+    private Long lineaId;
+
     @Column(name = "usuario_id")
     private Long usuarioId;
+
+    @Column(name = "usuario_nombre", length = 120)
+    private String usuarioNombre;
 
     @Column(length = 20)
     private String rol;
@@ -35,27 +43,29 @@ public class Auditoria {
     @Column(name = "pedido_id")
     private Long pedidoId;
 
-    @Column(nullable = false, length = 60)
+    @Column(name = "numero_factura", length = 60)
+    private String numeroFactura;
+
+    @Column(nullable = false, length = 30)
     private String accion;
 
-    @Column(name = "estado_anterior", length = 20)
+    @Column(name = "estado_anterior", length = 12)
     private String estadoAnterior;
 
-    @Column(name = "estado_nuevo", length = 20)
+    @Column(name = "estado_nuevo", length = 12)
     private String estadoNuevo;
 
-    @Column(name = "pickeador_id")
-    private Long pickeadorId;
+    @Column(length = 120)
+    private String pickeador;
 
-    @Column(name = "pesador_id")
-    private Long pesadorId;
+    @Column(length = 120)
+    private String pesador;
 
     @Column(columnDefinition = "text")
     private String faltantes;
 
-    @Column
-    private BigDecimal peso;
+    private Integer peso;
 
-    @Column(name = "resultado_validacion", length = 20)
-    private String resultadoValidacion;
+    @Column(length = 40)
+    private String resultado;
 }

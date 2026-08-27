@@ -8,6 +8,7 @@ public record PedidoDetailResponse(
         String numeroFactura,
         String cliente,
         String estado,
+        String olaCodigo,
         BigDecimal volumenTotalCm3,
         Long cajaId,
         String cajaNombre,
