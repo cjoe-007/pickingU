@@ -14,8 +14,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.picku.pocket.ui.FacturaScreen
+import com.picku.pocket.ui.LineaScreen
 import com.picku.pocket.ui.LoginScreen
-import com.picku.pocket.ui.PedidosScreen
 import com.picku.pocket.ui.ScanScreen
 import com.picku.pocket.ui.WizardScreen
 import com.picku.pocket.ui.theme.PickuTheme
@@ -47,22 +48,38 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppNav(isDark: Boolean, onToggleTheme: () -> Unit) {
     val nav = rememberNavController()
-    val start = if (ServiceLocator.session.isLoggedIn) "pedidos" else "login"
+    val start = if (ServiceLocator.session.isLoggedIn) "linea" else "login"
 
     NavHost(navController = nav, startDestination = start) {
         composable("login") {
             LoginScreen(onLoggedIn = {
-                nav.navigate("pedidos") { popUpTo("login") { inclusive = true } }
+                nav.navigate("linea") { popUpTo("login") { inclusive = true } }
             })
         }
-        composable("pedidos") {
-            PedidosScreen(
+        // Paso 1: escanear línea.
+        composable("linea") {
+            LineaScreen(
+                navController = nav,
                 isDark = isDark,
                 onToggleTheme = onToggleTheme,
-                onOpenPedido = { id -> nav.navigate("wizard/$id") },
-                onLogout = { nav.navigate("login") { popUpTo(0) } },
+                onUnlocked = { nav.navigate("factura") },
+                onScan = { nav.navigate("scan") },
+                onLogout = {
+                    ServiceLocator.repository.logout()
+                    nav.navigate("login") { popUpTo(0) }
+                },
             )
         }
+        // Paso 2: escanear factura.
+        composable("factura") {
+            FacturaScreen(
+                navController = nav,
+                onWizard = { id -> nav.navigate("wizard/$id") },
+                onScan = { nav.navigate("scan") },
+                onCambiarLinea = { nav.popBackStack() },
+            )
+        }
+        // Paso 3: productos de la factura.
         composable(
             "wizard/{id}",
             arguments = listOf(navArgument("id") { type = NavType.LongType }),
@@ -71,8 +88,9 @@ fun AppNav(isDark: Boolean, onToggleTheme: () -> Unit) {
             WizardScreen(
                 pedidoId = id,
                 navController = nav,
-                onBack = { nav.popBackStack() },
                 onScan = { nav.navigate("scan") },
+                onSiguienteFactura = { nav.popBackStack() },
+                onCambiarLinea = { nav.navigate("linea") { popUpTo("linea") { inclusive = true } } },
             )
         }
         composable("scan") {

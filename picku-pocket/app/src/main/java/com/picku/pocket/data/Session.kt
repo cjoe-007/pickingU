@@ -11,20 +11,25 @@ class Session(context: Context) {
     val nombre: String? get() = prefs.getString("nombre", null)
     val username: String? get() = prefs.getString("username", null)
     val empresa: String? get() = prefs.getString("empresa", null)
+    val perfiles: List<String>
+        get() = prefs.getString("perfiles", "").orEmpty().split(",").filter { it.isNotBlank() }
 
     val isLoggedIn: Boolean get() = !token.isNullOrBlank()
 
-    fun saveSession(token: String, username: String, nombre: String, empresa: String) {
+    fun saveSession(token: String, username: String, nombre: String, empresa: String?, perfiles: List<String>) {
         prefs.edit()
             .putString("token", token)
             .putString("username", username)
             .putString("nombre", nombre)
-            .putString("empresa", empresa)
+            .putString("empresa", empresa ?: "")
+            .putString("perfiles", perfiles.joinToString(","))
             .apply()
     }
 
     fun clear() {
-        prefs.edit().remove("token").remove("username").remove("nombre").remove("empresa").apply()
+        prefs.edit()
+            .remove("token").remove("username").remove("nombre").remove("empresa").remove("perfiles")
+            .apply()
     }
 
     /** Tema: null = seguir el del sistema. */
