@@ -10,11 +10,15 @@ interface Api {
     @POST("api/auth/login")
     suspend fun login(@Body body: LoginRequest): LoginResponse
 
-    @GET("api/pickeador/pedidos")
-    suspend fun pedidos(): List<PickeadorPedido>
+    // Picking por escaneo (la sede sale de la línea; no usa X-Sede-Id).
+    @POST("api/pickeador/linea")
+    suspend fun escanearLinea(@Body body: LineaScanRequest): LineaScan
 
-    @GET("api/pickeador/pedidos/{id}/items")
-    suspend fun items(@Path("id") pedidoId: Long): List<WizardItem>
+    @POST("api/pickeador/factura")
+    suspend fun escanearFactura(@Body body: FacturaScanRequest): WizardResponse
+
+    @GET("api/pickeador/pedido/{id}")
+    suspend fun items(@Path("id") pedidoId: Long): WizardResponse
 
     @POST("api/pickeador/pick")
     suspend fun pick(@Body body: PickRequest): PickResultado

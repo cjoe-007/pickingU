@@ -160,7 +160,15 @@ Reglas: `usuario.empresa_id` nulo solo para SUPER_ADMIN. Config/operación acota
 - **Backend:** migración `V5__auditoria.sql`; entidad `Auditoria` (columnas planas: empresa/sede/línea/usuario/rol/fecha/pedido/factura/acción/estados/pickeador/pesador/faltantes/peso/resultado). `AuditoriaService` (registrar + listar top 500 por empresa, filtro acción/sede). **Instrumentado:** `OlaService`→IMPORTACION, `PickeadorService`→TOMA_FACTURA/PICK(al completar producto)/FALTANTE, `PesajeService`→PESAJE. Controller `/api/auditoria` (rol ADMIN, por empresa). Compila.
 - **Frontend:** página **Auditoría** (tabla fecha/usuario/rol/acción/factura/estado/detalle/peso, filtro por acción). Nav "Auditoría" solo ADMIN. `ng build` OK.
 
-### 🎉 Web v3 completa (F1–F6). Pendiente: **app Android** (rehacer para el flujo escaneo línea→factura).
+### 🎉 Web v3 completa (F1–F6).
+
+### App Android (picku-pocket) — rehecha para v3
+- **Flujo de escaneo** con Jetpack Compose + Navigation: `login → linea → factura → wizard/{id} → scan`.
+- **Datos:** `Models` (LoginResponse con empresa nullable + perfiles, LineaScan, WizardResponse/WizardItem, PickRequest{pedidoId,codigo}, FaltanteRequest, PickResultado), `Api` (`/api/auth/login`, `/api/pickeador/{linea,factura,pedido/{id},pick,faltante}`), `Repository` (guarda `lineaActual`; login persiste sesión+perfiles), `Session` (empresa nullable + perfiles). Escáner **CameraX + ML Kit** (`ScanScreen`) sin cambios; devuelve el código por `savedStateHandle["barcode"]`.
+- **Pantallas:** `LineaScreen` (🔒 bloqueado → escanear/teclear línea → desbloquea, con logout y toggle de tema), `FacturaScreen` (muestra empresa/sede/línea, escanear factura → wizard), `WizardScreen` (productos matriculados con posición, botón global "Escanear producto" que hace pick, "Faltante" por ítem, banner completa/incompleta, "siguiente factura"/"cambiar línea"). `PedidosScreen` (v2, "mis asignados") eliminada.
+- **No build-verificada aquí** (el proyecto no trae `gradlew`/wrapper jar; se compila en **Android Studio**). `API_BASE_URL` = `http://10.0.2.2:8080/` (emulador → localhost del PC; dispositivo físico → IP LAN).
+
+### ✅ PickU v3 COMPLETO (web F1–F6 + app Android).
 
 ---
 

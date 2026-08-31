@@ -1,13 +1,14 @@
 package com.picku.pocket.data
 
+// ----- Autenticación -----
 data class LoginRequest(val username: String, val password: String)
 
 data class UsuarioDto(
     val id: Long,
     val username: String,
     val nombreCompleto: String,
-    val empresaId: Long,
-    val empresaNombre: String,
+    val empresaId: Long?,          // null para SUPER_ADMIN
+    val empresaNombre: String?,
     val perfiles: List<String>,
 )
 
@@ -18,35 +19,53 @@ data class LoginResponse(
     val usuario: UsuarioDto,
 )
 
-/** Un pedido asignado al pickeador. */
-data class PickeadorPedido(
+// ----- Escaneo de línea -----
+data class LineaScanRequest(val codigo: String)
+
+data class LineaScan(
+    val lineaId: Long,
+    val numero: Int,
+    val tipo: String,
+    val codigoBarras: String,
+    val sedeId: Long,
+    val sedeNombre: String,
+    val empresaNombre: String,
+)
+
+// ----- Escaneo de factura + wizard -----
+data class FacturaScanRequest(val lineaCodigo: String, val numeroFactura: String)
+
+data class WizardItem(
+    val pedidoDetalleId: Long,
+    val productoId: Long,
+    val codigoBarras: String,
+    val nombre: String,
+    val cantidad: Int,
+    val cantidadPickeada: Int,
+    val estado: String,
+    val posicionNumero: Int?,
+)
+
+data class WizardResponse(
     val pedidoId: Long,
     val numeroFactura: String,
     val cliente: String?,
     val estado: String,
-    val items: Int,
-    val pendientes: Int,
     val cajaNombre: String?,
+    val noMatriculados: Int,
+    val items: List<WizardItem>,
 )
 
-/** Un producto del recorrido (wizard). */
-data class WizardItem(
-    val pedidoDetalleId: Long,
-    val codigoBarras: String,
-    val nombre: String,
-    val cantidad: Double,
-    val cantidadPickeada: Double,
-    val estado: String,
-    val lineaNumero: Int?,
-    val posicionNumero: Int?,
-)
+// ----- Pick / faltante -----
+data class PickRequest(val pedidoId: Long, val codigoBarras: String)
 
-data class PickRequest(val pedidoDetalleId: Long, val codigoBarras: String)
-
-data class FaltanteRequest(val pedidoDetalleId: Long, val cantidadEncontrada: Double? = null)
+data class FaltanteRequest(val pedidoDetalleId: Long, val cantidadEncontrada: Int? = null)
 
 data class PickResultado(
     val pedidoDetalleId: Long,
-    val estadoProducto: String,
+    val codigoBarras: String,
+    val cantidad: Int,
+    val cantidadPickeada: Int,
+    val detalleEstado: String,
     val pedidoEstado: String,
 )
