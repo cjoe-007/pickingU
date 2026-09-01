@@ -8,5 +8,6 @@ public record WizardItem(
         int cantidad,
         int cantidadPickeada,
         String estado,
-        Integer posicionNumero) {
+        Integer posicionNumero,
+        boolean pickeable) {
 }

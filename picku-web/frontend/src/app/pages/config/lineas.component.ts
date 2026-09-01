@@ -22,6 +22,12 @@ import { Linea, Posicion } from '../../core/models';
     </div>
 
     <div class="card">
+      <div class="card-head">
+        <h3 style="margin:0">Líneas de la sede</h3>
+        @if (lineas.length) {
+          <button class="btn ghost small" (click)="imprimirCodigos()">🖨️ Imprimir códigos</button>
+        }
+      </div>
       <table>
         <thead><tr><th>#</th><th>Tipo</th><th>Código de barras</th><th>Posiciones</th></tr></thead>
         <tbody>
@@ -37,6 +43,7 @@ import { Linea, Posicion } from '../../core/models';
           }
         </tbody>
       </table>
+      <p class="muted" style="font-size:12px">Imprime los códigos, pégalos en cada pasillo y el pickeador los escanea para empezar.</p>
     </div>
 
     <div class="card">
@@ -55,6 +62,7 @@ import { Linea, Posicion } from '../../core/models';
   `,
   styles: [`
     .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
     .chip { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
       padding: 3px 10px; font-size: 13px; }
@@ -105,6 +113,18 @@ export class LineasComponent implements OnInit {
     this.api.generarPosiciones(this.cantPosiciones ?? 0).subscribe({
       next: (p) => { this.posiciones = p; this.cantPosiciones = p.length; this.cargar(); },
       error: (e) => (this.error = e?.error?.message || 'Error al generar posiciones.'),
+    });
+  }
+
+  imprimirCodigos(): void {
+    this.error = '';
+    this.api.lineaCodigosPdf().subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      },
+      error: (e) => (this.error = e?.error?.message || 'Error al generar el PDF.'),
     });
   }
 }

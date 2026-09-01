@@ -12,5 +12,6 @@ public record ProductoResponse(
         BigDecimal anchoCm,
         BigDecimal largoCm,
         BigDecimal volumenCm3,
-        boolean activo) {
+        boolean activo,
+        boolean pickeable) {
 }

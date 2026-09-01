@@ -30,7 +30,7 @@ import { Matricula, Posicion, Producto } from '../../core/models';
                   <td class="asignar">
                     <select [(ngModel)]="seleccion[p.id]">
                       <option [ngValue]="undefined">Elegir producto…</option>
-                      @for (pr of productos; track pr.id) {
+                      @for (pr of disponibles(); track pr.id) {
                         <option [ngValue]="pr.id">{{ pr.nombre }} ({{ pr.codigoBarras }})</option>
                       }
                     </select>
@@ -76,6 +76,12 @@ export class MatriculacionComponent implements OnInit {
 
   matriculaDe(p: Posicion): Matricula | undefined {
     return this.matriculas.find((m) => m.posicionId === p.id);
+  }
+
+  /** Productos aún no matriculados (un producto vive en una sola posición). */
+  disponibles(): Producto[] {
+    const usados = new Set(this.matriculas.map((m) => m.productoId));
+    return this.productos.filter((p) => !usados.has(p.id));
   }
 
   asignar(p: Posicion): void {

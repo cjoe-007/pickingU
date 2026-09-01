@@ -3,6 +3,7 @@ package com.picku.web;
 import com.picku.domain.Usuario;
 import com.picku.security.EmpresaActual;
 import com.picku.service.PickeadorService;
+import com.picku.web.dto.DeshacerRequest;
 import com.picku.web.dto.FacturaScanRequest;
 import com.picku.web.dto.FaltanteRequest;
 import com.picku.web.dto.LineaScanRequest;
@@ -54,6 +55,11 @@ public class PickeadorController {
     @PostMapping("/faltante")
     public PickResultado faltante(@Valid @RequestBody FaltanteRequest req, Authentication auth) {
         return pickeadorService.faltante(pickeador(auth), req.pedidoDetalleId(), req.cantidadEncontrada());
+    }
+
+    @PostMapping("/deshacer")
+    public PickResultado deshacer(@Valid @RequestBody DeshacerRequest req, Authentication auth) {
+        return pickeadorService.deshacer(pickeador(auth), req.pedidoDetalleId());
     }
 
     private Usuario pickeador(Authentication auth) {

@@ -36,4 +36,7 @@ class Repository(private val api: Api, val session: Session) {
 
     suspend fun faltante(pedidoDetalleId: Long, cantidadEncontrada: Int?): PickResultado =
         api.faltante(FaltanteRequest(pedidoDetalleId, cantidadEncontrada))
+
+    suspend fun deshacer(pedidoDetalleId: Long): PickResultado =
+        api.deshacer(DeshacerRequest(pedidoDetalleId))
 }

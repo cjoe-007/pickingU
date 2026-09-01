@@ -69,7 +69,7 @@ export class CajasComponent implements OnInit {
   ngOnInit(): void { this.cargar(); }
 
   private vacio(): ProductoBody {
-    return { codigoBarras: '', nombre: '', tipo: 'EMPAQUE', pesoGr: null, altoCm: null, anchoCm: null, largoCm: null };
+    return { codigoBarras: '', nombre: '', tipo: 'EMPAQUE', pesoGr: null, altoCm: null, anchoCm: null, largoCm: null, pickeable: false };
   }
 
   cargar(): void { this.api.productos('EMPAQUE').subscribe((p) => (this.cajas = p)); }
@@ -77,7 +77,7 @@ export class CajasComponent implements OnInit {
   editar(p: Producto): void {
     this.edit = p;
     this.f = { codigoBarras: p.codigoBarras, nombre: p.nombre, tipo: 'EMPAQUE',
-      pesoGr: p.pesoGr, altoCm: p.altoCm, anchoCm: p.anchoCm, largoCm: p.largoCm };
+      pesoGr: p.pesoGr, altoCm: p.altoCm, anchoCm: p.anchoCm, largoCm: p.largoCm, pickeable: p.pickeable };
   }
 
   cancelar(): void { this.edit = null; this.f = this.vacio(); }

@@ -30,6 +30,7 @@ import { ImportResultado, Producto, ProductoBody } from '../../core/models';
         <div class="field"><label>Largo (cm)</label><input type="number" [(ngModel)]="f.largoCm"></div>
       </div>
       <div class="row">
+        <label class="chk"><input type="checkbox" [(ngModel)]="f.pickeable"> Se puede pickear</label>
         <button class="btn" (click)="guardar()" [disabled]="!f.codigoBarras || !f.nombre">{{ edit ? 'Guardar' : 'Crear' }}</button>
         @if (edit) { <button class="btn ghost" (click)="cancelar()">Cancelar</button> }
         <span class="spacer"></span>
@@ -42,7 +43,7 @@ import { ImportResultado, Producto, ProductoBody } from '../../core/models';
 
     <div class="card">
       <table>
-        <thead><tr><th>Código</th><th>Nombre</th><th>Peso (g)</th><th>Volumen (cm³)</th><th></th></tr></thead>
+        <thead><tr><th>Código</th><th>Nombre</th><th>Peso (g)</th><th>Volumen (cm³)</th><th>Pickeable</th><th></th></tr></thead>
         <tbody>
           @for (p of productos; track p.id) {
             <tr>
@@ -50,13 +51,14 @@ import { ImportResultado, Producto, ProductoBody } from '../../core/models';
               <td>{{ p.nombre }}</td>
               <td>{{ p.pesoGr ?? '—' }}</td>
               <td>{{ p.volumenCm3 ?? '—' }}</td>
+              <td>{{ p.pickeable ? 'Sí' : 'No' }}</td>
               <td class="actions">
                 <button class="btn ghost small" (click)="editar(p)">Editar</button>
                 <button class="btn ghost small" (click)="eliminar(p)">Eliminar</button>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="5" class="muted">Sin productos.</td></tr>
+            <tr><td colspan="6" class="muted">Sin productos.</td></tr>
           }
         </tbody>
       </table>
@@ -66,6 +68,7 @@ import { ImportResultado, Producto, ProductoBody } from '../../core/models';
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 12px; }
     .field { margin: 0; }
     .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .chk { display: flex; align-items: center; gap: 6px; font-size: 14px; }
     .spacer { flex: 1; }
     .actions { display: flex; gap: 6px; }
     code { font-size: 12px; }
@@ -83,7 +86,7 @@ export class ProductosComponent implements OnInit {
   ngOnInit(): void { this.cargar(); }
 
   private vacio(): ProductoBody {
-    return { codigoBarras: '', nombre: '', tipo: 'PRODUCTO', pesoGr: null, altoCm: null, anchoCm: null, largoCm: null };
+    return { codigoBarras: '', nombre: '', tipo: 'PRODUCTO', pesoGr: null, altoCm: null, anchoCm: null, largoCm: null, pickeable: true };
   }
 
   cargar(): void { this.api.productos('PRODUCTO').subscribe((p) => (this.productos = p)); }
@@ -91,7 +94,7 @@ export class ProductosComponent implements OnInit {
   editar(p: Producto): void {
     this.edit = p;
     this.f = { codigoBarras: p.codigoBarras, nombre: p.nombre, tipo: 'PRODUCTO',
-      pesoGr: p.pesoGr, altoCm: p.altoCm, anchoCm: p.anchoCm, largoCm: p.largoCm };
+      pesoGr: p.pesoGr, altoCm: p.altoCm, anchoCm: p.anchoCm, largoCm: p.largoCm, pickeable: p.pickeable };
   }
 
   cancelar(): void { this.edit = null; this.f = this.vacio(); }

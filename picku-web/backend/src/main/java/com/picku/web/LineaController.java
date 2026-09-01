@@ -6,6 +6,9 @@ import com.picku.web.dto.CantidadRequest;
 import com.picku.web.dto.LineaResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -40,5 +43,14 @@ public class LineaController {
     @GetMapping("/codigos")
     public List<String> codigos(Authentication auth, HttpServletRequest request) {
         return lineaService.codigos(sedeActual.idRequerida(auth, request));
+    }
+
+    @GetMapping("/codigos.pdf")
+    public ResponseEntity<byte[]> codigosPdf(Authentication auth, HttpServletRequest request) {
+        byte[] pdf = lineaService.pdfCodigos(sedeActual.idRequerida(auth, request));
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"codigos-linea.pdf\"")
+                .body(pdf);
     }
 }

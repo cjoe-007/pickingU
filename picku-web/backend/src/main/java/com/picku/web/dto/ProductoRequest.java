@@ -12,5 +12,6 @@ public record ProductoRequest(
         Integer pesoGr,
         BigDecimal altoCm,
         BigDecimal anchoCm,
-        BigDecimal largoCm) {
+        BigDecimal largoCm,
+        Boolean pickeable) {
 }

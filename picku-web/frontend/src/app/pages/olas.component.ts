@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { ImportResultado, Ola, OlaDetail, Pedido, PedidoDetail } from '../core/models';
 
 @Component({
@@ -44,11 +45,19 @@ import { ImportResultado, Ola, OlaDetail, Pedido, PedidoDetail } from '../core/m
               </h3>
             </div>
             <div class="actions">
+              @if (sel.pedidos.length) {
+                <span class="print">
+                  <input type="number" min="1" [(ngModel)]="cantImprimir" style="width:64px" title="¿cuántas facturas?">
+                  <button class="btn ghost small" (click)="imprimirFacturas()">🖨️ Facturas</button>
+                </span>
+              }
               @if (sel.estado === 'ABIERTA') {
                 <label class="btn small" style="cursor:pointer">
                   Importar facturas <input type="file" accept=".xlsx,.xls" (change)="importar($event)" hidden>
                 </label>
                 <button class="btn ghost small" (click)="cerrarOla()">Cerrar ola</button>
+              } @else if (esAdmin) {
+                <button class="btn small" (click)="abrirReabrir()">Reabrir ola</button>
               }
             </div>
           </div>
@@ -107,6 +116,33 @@ import { ImportResultado, Ola, OlaDetail, Pedido, PedidoDetail } from '../core/m
         </div>
       </div>
     }
+
+    @if (reabrirOpen && sel) {
+      <div class="backdrop" (click)="reabrirOpen = false">
+        <div class="modal" (click)="$event.stopPropagation()">
+          <div class="modal-head">
+            <h3>Reabrir ola {{ sel.codigo }}</h3>
+            <button class="btn ghost small" (click)="reabrirOpen = false">Cerrar</button>
+          </div>
+          <p class="muted">Elige las facturas que se volverán a pickear (vuelven a PENDIENTE) y confirma tu contraseña.</p>
+          @if (reabrirError) { <div class="alert error">{{ reabrirError }}</div> }
+          <div class="lista">
+            @for (p of sel.pedidos; track p.id) {
+              <label class="chk">
+                <input type="checkbox" [(ngModel)]="reabrirSel[p.id]">
+                {{ p.numeroFactura }} <span class="muted">— {{ p.estado }}</span>
+              </label>
+            }
+          </div>
+          <input type="password" [(ngModel)]="reabrirPassword" placeholder="Tu contraseña" autocomplete="off"
+                 style="width:100%; margin-top:10px">
+          <div class="modal-actions">
+            <button class="btn" (click)="confirmarReabrir()" [disabled]="!reabrirPassword || !algunoSeleccionado()">Reabrir</button>
+            <button class="btn ghost" (click)="reabrirOpen = false">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    }
   `,
   styles: [`
     .cols { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
@@ -126,6 +162,10 @@ import { ImportResultado, Ola, OlaDetail, Pedido, PedidoDetail } from '../core/m
     .modal { background: var(--surface); border-radius: 12px; padding: 20px; max-width: 720px;
       width: 100%; max-height: 85vh; overflow: auto; }
     .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .print { display: inline-flex; gap: 4px; align-items: center; }
+    .lista { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow: auto; margin: 8px 0; }
+    .chk { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
     @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } }
   `],
 })
@@ -136,7 +176,15 @@ export class OlasComponent implements OnInit {
   imp: ImportResultado | null = null;
   error = '';
 
-  constructor(private api: ApiService) {}
+  cantImprimir: number | null = null;
+  reabrirOpen = false;
+  reabrirPassword = '';
+  reabrirSel: Record<number, boolean> = {};
+  reabrirError = '';
+
+  constructor(private api: ApiService, private auth: AuthService) {}
+
+  get esAdmin(): boolean { return this.auth.tieneRol('ADMIN'); }
 
   ngOnInit(): void { this.cargar(); }
 
@@ -202,6 +250,40 @@ export class OlasComponent implements OnInit {
     this.api.eliminarPedido(p.id).subscribe({
       next: () => this.verOla(this.sel!.id),
       error: (e) => (this.error = e?.error?.message || 'Error al eliminar.'),
+    });
+  }
+
+  imprimirFacturas(): void {
+    if (!this.sel) { return; }
+    this.error = '';
+    this.api.olaFacturasPdf(this.sel.id, this.cantImprimir ?? undefined).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      },
+      error: (e) => (this.error = e?.error?.message || 'Error al generar el PDF.'),
+    });
+  }
+
+  abrirReabrir(): void {
+    this.reabrirOpen = true;
+    this.reabrirPassword = '';
+    this.reabrirSel = {};
+    this.reabrirError = '';
+  }
+
+  algunoSeleccionado(): boolean {
+    return Object.values(this.reabrirSel).some((v) => v);
+  }
+
+  confirmarReabrir(): void {
+    if (!this.sel) { return; }
+    this.reabrirError = '';
+    const ids = this.sel.pedidos.filter((p) => this.reabrirSel[p.id]).map((p) => p.id);
+    this.api.reabrirOla(this.sel.id, this.reabrirPassword, ids).subscribe({
+      next: () => { this.reabrirOpen = false; this.cargar(); this.verOla(this.sel!.id); },
+      error: (e) => (this.reabrirError = e?.error?.message || 'No se pudo reabrir.'),
     });
   }
 }

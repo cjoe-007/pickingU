@@ -59,6 +59,14 @@ public class MatriculaService {
         if (producto.getTipo() == TipoProducto.EMPAQUE) {
             throw new IllegalArgumentException("No se matriculan cajas (EMPAQUE) en posiciones.");
         }
+        // Un producto vive en UNA sola posición de la sede.
+        Matricula previa = matriculaRepository
+                .findByPosicionLineaIdAndProductoId(base.getId(), productoId).orElse(null);
+        if (previa != null && !previa.getPosicion().getId().equals(posicionId)) {
+            throw new IllegalArgumentException(
+                    "El producto ya está matriculado en la posición " + previa.getPosicion().getNumero()
+                            + ". Quítala primero para moverlo.");
+        }
 
         Matricula m = matriculaRepository.findByPosicionId(posicionId).orElseGet(Matricula::new);
         m.setPosicion(posicion);

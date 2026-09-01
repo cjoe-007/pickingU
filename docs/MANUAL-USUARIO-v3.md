@@ -124,19 +124,22 @@ La configuración tiene 4 pestañas:
 - **¿Cuántas líneas tiene la sede?** Escribe el número y pulsa **Aplicar**:
   - Crea **1 línea BASE + (n−1) espejos** idénticos.
   - Si aumentas el número, agrega espejos; si lo reduces, quita los espejos sobrantes (nunca toca la base).
-  - Cada línea recibe un **código de barras** con el formato `LIN-<empresa>-<sede>-<número>` (imprímelo y pégalo en cada pasillo).
+  - Cada línea recibe un **código de barras** con el formato `LIN-<empresa>-<sede>-<número>`.
+  - Con el botón **🖨️ Imprimir códigos** generas un **PDF** con el barcode (Code128) de cada línea; imprímelo y **pega cada etiqueta en su pasillo** para que el pickeador la escanee.
 - **¿Cuántas posiciones tiene la línea?** Define las posiciones sobre la **base**; valen para todas las líneas de la sede.
   - No se puede reducir por debajo de posiciones que ya tengan matrícula (quita la matrícula primero).
 
 ### 7.2 Productos
 Productos de la empresa (compartidos por todas las sedes).
 - Alta/edición manual: **código de barras, nombre, peso (g), alto/ancho/largo (cm)**. El **volumen** se calcula solo.
+- **Se puede pickear** (checkbox): si está marcado, el producto se puede pickear; si lo desmarcas, el pickeador **no** podrá escanearlo y ese producto **no cuenta** para completar la factura. Por defecto viene marcado.
 - **Importar Excel** (botón *Importar Excel*). Columnas admitidas (encabezados flexibles):
-  `codigo_barras, nombre, tipo, peso_gr, alto_cm, ancho_cm, largo_cm`.
+  `codigo_barras, nombre, tipo, peso_gr, alto_cm, ancho_cm, largo_cm` y, opcional, `pickeable` (sí/no).
   El `tipo` puede ser `PRODUCTO` o `EMPAQUE`. Se hace *upsert* por código dentro de la empresa.
 
 ### 7.3 Matriculación
 - Asigna un **producto a cada posición** de la línea base.
+- **Un producto vive en una sola posición:** si ya está matriculado, no aparece en la lista para elegir en otra posición. Para moverlo, primero **quítalo** de su posición actual.
 - Los **espejos heredan** automáticamente estas matrículas.
 - Puedes quitar una matrícula para liberar la posición.
 
@@ -163,7 +166,9 @@ Productos de la empresa (compartidos por todas las sedes).
    - **Ver** el detalle (productos y su posición).
    - **Imprimir** la *picking list* (PDF con **código de barras Code128** del número de factura).
    - **Eliminar** el pedido (solo si está PENDIENTE y la ola ABIERTA).
-5. Cuando termina el día, pulsa **Cerrar ola** (corte para auditoría). Una ola cerrada ya no admite anexos.
+5. **Imprimir códigos de factura para los pickeadores:** en la barra de la ola, escribe **cuántas** facturas quieres y pulsa **🖨️ Facturas** → genera un PDF con ese número de **códigos de barras de factura** (Code128), para recortar y entregar.
+6. Cuando termina el día, pulsa **Cerrar ola** (corte para auditoría). Una ola cerrada ya no admite anexos **y el picking queda bloqueado**.
+7. **Reabrir una ola (solo ADMIN):** si faltó pickear o hay que repetir ciertas facturas, con la ola cerrada pulsa **Reabrir ola** → marca **qué facturas** se vuelven a pickear (esas vuelven a PENDIENTE) y **confirma tu contraseña**. La ola vuelve a ABIERTA.
 
 ---
 
@@ -177,10 +182,12 @@ Disponible en la **web** (menú *Mi picking*) y en la **app Android**. El flujo 
 3. **Escanea la FACTURA.**
    - **Anti-doble-pickeo:** si otro pickeador ya la tomó, se rechaza con su nombre. Una factura la completa **un solo** pickeador.
    - Si está libre, se te asigna y pasa a `EN_PROCESO`.
-4. **Recoge los productos.** Se muestran **solo los productos matriculados** de la factura, con su **posición**.
+4. **Recoge los productos.** Se muestran **todos los productos** de la factura con su **posición**. Los que no estén matriculados aparecen como **s/p** (sin posición), pero **igual se pueden pickear**. Los marcados como **NO PICKEABLE** aparecen atenuados y **no se escanean** (no cuentan para completar la factura).
    - **Escanea cada producto** para confirmarlo. Al completar la cantidad, queda en verde (PICKEADO).
    - Si algo no hay, pulsa **Faltante** en ese producto → el pedido queda **INCOMPLETO**.
+   - **Deshacer:** puedes pulsar **Deshacer** en cualquier producto ya confirmado o marcado faltante para revertirlo (en cualquier momento, mientras el pedido no esté pesado).
 5. Al terminar verás **✅ completa** o **⚠️ incompleta**. Puedes ir a **Siguiente factura** (misma línea) o **Cambiar línea**.
+6. **Cierre automático de la ola:** cuando **todas** las facturas de la ola quedan pickeadas (por todos los pickeadores), la **ola se cierra sola** y queda lista para revisar en la auditoría.
 
 ### Escaneo
 - **Web:** botón **📷 Cámara** (usa ZXing; requiere **HTTPS o localhost**) o teclear el código.
@@ -217,7 +224,10 @@ Muestra las **últimas 500 acciones** de la empresa, con **filtro por acción**:
 | `TOMA_FACTURA` | Cuando un pickeador toma una factura |
 | `PICK` | Al completar un producto |
 | `FALTANTE` | Al marcar un faltante |
+| `DESHACER` | Al deshacer un pickeo |
 | `PESAJE` | Al pesar un pedido (con peso y resultado) |
+| `OLA_CERRADA` | Cuando la ola se cierra automáticamente al terminar el picking |
+| `OLA_REABIERTA` | Cuando el admin reabre una ola (con las facturas a repickear) |
 
 Cada fila registra fecha, usuario, rol, factura, estado, detalle y peso.
 
@@ -249,8 +259,8 @@ Cada fila registra fecha, usuario, rol, factura, estado, detalle y peso.
 
 ### Excel de productos
 Columnas (encabezados flexibles, sin importar acentos/mayúsculas):
-`codigo_barras, nombre, tipo, peso_gr, alto_cm, ancho_cm, largo_cm`
-(`tipo` = `PRODUCTO` | `EMPAQUE`).
+`codigo_barras, nombre, tipo, peso_gr, alto_cm, ancho_cm, largo_cm` y opcional `pickeable`.
+(`tipo` = `PRODUCTO` | `EMPAQUE`; `pickeable` = sí/no, por defecto sí).
 
 ### Excel de facturas
 Columnas: `numero_factura, cliente, codigo_barras, cantidad`.

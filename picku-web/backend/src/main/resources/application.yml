@@ -37,7 +37,10 @@ picku:
       secret: ${JWT_SECRET:dev-secret-change-me-please-min-32-bytes-0123456789}
       expiration-ms: ${JWT_EXPIRATION_MS:28800000}   # 8 horas
   cors:
-    allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+    # Patrones de origen permitidos (coma-separados). "*" refleja el origen del
+    # request → sirve para localhost y para el acceso por IP de LAN (celular).
+    # En producción restríngelo, p. ej. CORS_ORIGINS=http://192.168.100.79:4200
+    allowed-origins: ${CORS_ORIGINS:*}
   superadmin:
     username: ${SUPERADMIN_USERNAME:superadmin}
     password: ${SUPERADMIN_PASSWORD:Super123*}

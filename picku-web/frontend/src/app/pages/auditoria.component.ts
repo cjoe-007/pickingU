@@ -56,7 +56,7 @@ import { Auditoria } from '../core/models';
 })
 export class AuditoriaComponent implements OnInit {
   filas: Auditoria[] = [];
-  acciones = ['IMPORTACION', 'TOMA_FACTURA', 'PICK', 'FALTANTE', 'PESAJE'];
+  acciones = ['IMPORTACION', 'TOMA_FACTURA', 'PICK', 'FALTANTE', 'DESHACER', 'PESAJE', 'OLA_CERRADA', 'OLA_REABIERTA'];
   accion = '';
   error = '';
 

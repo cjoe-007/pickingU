@@ -25,4 +25,7 @@ interface Api {
 
     @POST("api/pickeador/faltante")
     suspend fun faltante(@Body body: FaltanteRequest): PickResultado
+
+    @POST("api/pickeador/deshacer")
+    suspend fun deshacer(@Body body: DeshacerRequest): PickResultado
 }

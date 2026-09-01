@@ -68,7 +68,7 @@ type Fase = 'LINEA' | 'FACTURA' | 'WIZARD';
         </div>
 
         @if (wizard.noMatriculados > 0) {
-          <div class="alert warn">{{ wizard.noMatriculados }} producto(s) de la factura no están matriculados y no se muestran.</div>
+          <div class="alert warn">{{ wizard.noMatriculados }} producto(s) sin posición (s/p) — aparecen igual para pickear.</div>
         }
 
         @if (!terminado) {
@@ -83,13 +83,17 @@ type Fase = 'LINEA' | 'FACTURA' | 'WIZARD';
           <thead><tr><th>Pos</th><th>Producto</th><th>Avance</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             @for (it of wizard.items; track it.pedidoDetalleId) {
-              <tr [class.ok]="it.estado === 'PICKEADO'" [class.falta]="it.estado === 'FALTANTE'">
-                <td>{{ it.posicionNumero != null ? 'Pos ' + it.posicionNumero : '—' }}</td>
+              <tr [class.ok]="it.estado === 'PICKEADO'" [class.falta]="it.estado === 'FALTANTE'" [class.nopk]="!it.pickeable">
+                <td>{{ it.posicionNumero != null ? 'Pos ' + it.posicionNumero : 's/p' }}</td>
                 <td>{{ it.nombre }}<br><code>{{ it.codigoBarras }}</code></td>
                 <td>{{ it.cantidadPickeada }} / {{ it.cantidad }}</td>
-                <td>{{ it.estado }}</td>
-                <td>
-                  @if (it.estado !== 'PICKEADO' && it.estado !== 'FALTANTE') {
+                <td>{{ it.pickeable ? it.estado : 'NO PICKEABLE' }}</td>
+                <td class="row-acc">
+                  @if (!it.pickeable) {
+                    <span class="muted">—</span>
+                  } @else if (it.cantidadPickeada > 0 || it.estado === 'PICKEADO' || it.estado === 'FALTANTE') {
+                    <button class="btn ghost small" (click)="deshacer(it)">Deshacer</button>
+                  } @else if (!terminado) {
                     <button class="btn ghost small" (click)="marcarFaltante(it)">Faltante</button>
                   }
                 </td>
@@ -127,6 +131,7 @@ type Fase = 'LINEA' | 'FACTURA' | 'WIZARD';
     .badge.EN_PROCESO { background: #2563eb; color: #fff; border-color: #2563eb; }
     tr.ok td { color: #16a34a; }
     tr.falta td { color: #d97706; }
+    tr.nopk td { opacity: .5; }
     code { font-size: 12px; }
     .alert.warn { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
   `],
@@ -186,6 +191,14 @@ export class MiPickingComponent {
     this.api.faltante(it.pedidoDetalleId).subscribe({
       next: () => this.refrescar(),
       error: (e) => (this.error = e?.error?.message || 'Error al marcar faltante.'),
+    });
+  }
+
+  deshacer(it: WizardItem): void {
+    this.error = '';
+    this.api.deshacerPick(it.pedidoDetalleId).subscribe({
+      next: () => this.refrescar(),
+      error: (e) => (this.error = e?.error?.message || 'Error al deshacer.'),
     });
   }
 

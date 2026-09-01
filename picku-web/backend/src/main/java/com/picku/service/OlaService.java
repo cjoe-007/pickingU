@@ -1,9 +1,13 @@
 package com.picku.service;
 
+import com.picku.domain.EstadoDetalle;
 import com.picku.domain.EstadoOla;
+import com.picku.domain.EstadoPedido;
 import com.picku.domain.Ola;
 import com.picku.domain.Pedido;
+import com.picku.domain.PedidoDetalle;
 import com.picku.domain.Sede;
+import com.picku.domain.Usuario;
 import com.picku.repository.OlaRepository;
 import com.picku.repository.PedidoRepository;
 import com.picku.repository.SedeRepository;
@@ -11,6 +15,7 @@ import com.picku.web.dto.ImportResultado;
 import com.picku.web.dto.OlaDetailResponse;
 import com.picku.web.dto.OlaResponse;
 import com.picku.web.dto.PedidoResponse;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,18 +35,24 @@ public class OlaService {
     private final PedidoRepository pedidoRepository;
     private final SedeRepository sedeRepository;
     private final FacturaImportService facturaImportService;
+    private final FacturaBarcodesPdfService facturaBarcodesPdfService;
     private final AuditoriaService auditoriaService;
+    private final PasswordEncoder passwordEncoder;
 
     public OlaService(OlaRepository olaRepository,
                       PedidoRepository pedidoRepository,
                       SedeRepository sedeRepository,
                       FacturaImportService facturaImportService,
-                      AuditoriaService auditoriaService) {
+                      FacturaBarcodesPdfService facturaBarcodesPdfService,
+                      AuditoriaService auditoriaService,
+                      PasswordEncoder passwordEncoder) {
         this.olaRepository = olaRepository;
         this.pedidoRepository = pedidoRepository;
         this.sedeRepository = sedeRepository;
         this.facturaImportService = facturaImportService;
+        this.facturaBarcodesPdfService = facturaBarcodesPdfService;
         this.auditoriaService = auditoriaService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
@@ -95,6 +106,53 @@ public class OlaService {
         ImportResultado resultado = facturaImportService.importar(ola, file);
         auditoriaService.importacion(actor, ola.getSede(), resultado.importados(), resultado.errores());
         return resultado;
+    }
+
+    /** Reapertura por ADMIN: re-confirma su contraseña y reinicia los pedidos elegidos a PENDIENTE. */
+    @Transactional
+    public OlaResponse reabrir(Long sedeId, Usuario admin, Long olaId, String password, List<Long> pedidoIds) {
+        Ola ola = obtener(sedeId, olaId);
+        if (ola.getEstado() != EstadoOla.CERRADA) {
+            throw new IllegalArgumentException("La ola no está cerrada.");
+        }
+        if (!passwordEncoder.matches(password, admin.getPasswordHash())) {
+            throw new IllegalArgumentException("Contraseña incorrecta.");
+        }
+        ola.setEstado(EstadoOla.ABIERTA);
+        ola.setCerradoEn(null);
+        olaRepository.save(ola);
+
+        int reiniciados = 0;
+        for (Long pedidoId : pedidoIds) {
+            Pedido pedido = pedidoRepository.findByIdAndSedeId(pedidoId, sedeId).orElse(null);
+            if (pedido == null || !pedido.getOla().getId().equals(olaId)) {
+                continue;
+            }
+            pedido.setPickeador(null);
+            pedido.setEstado(EstadoPedido.PENDIENTE);
+            for (PedidoDetalle d : pedido.getDetalles()) {
+                d.setCantidadPickeada(0);
+                d.setEstado(EstadoDetalle.PENDIENTE);
+            }
+            pedidoRepository.save(pedido);
+            reiniciados++;
+        }
+        auditoriaService.olaReabierta(admin, ola, reiniciados);
+        return toResponse(ola);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] pdfFacturas(Long sedeId, Long olaId, Integer cantidad) {
+        Ola ola = obtener(sedeId, olaId);
+        List<Pedido> pedidos = pedidoRepository.findByOlaIdOrderByNumeroFactura(olaId);
+        if (pedidos.isEmpty()) {
+            throw new IllegalArgumentException("La ola no tiene facturas.");
+        }
+        if (cantidad != null && cantidad > 0 && cantidad < pedidos.size()) {
+            pedidos = pedidos.subList(0, cantidad);
+        }
+        String titulo = ola.getSede().getNombre() + " · Ola " + ola.getCodigo();
+        return facturaBarcodesPdfService.generar(titulo, pedidos);
     }
 
     private Ola obtener(Long sedeId, Long olaId) {

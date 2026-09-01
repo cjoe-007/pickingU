@@ -60,6 +60,7 @@ export class ApiService {
   lineas(): Observable<Linea[]> { return this.http.get<Linea[]>(`${this.base}/config/lineas`); }
   generarLineas(cantidad: number): Observable<Linea[]> { return this.http.post<Linea[]>(`${this.base}/config/lineas/generar`, { cantidad }); }
   lineaCodigos(): Observable<string[]> { return this.http.get<string[]>(`${this.base}/config/lineas/codigos`); }
+  lineaCodigosPdf(): Observable<Blob> { return this.http.get(`${this.base}/config/lineas/codigos.pdf`, { responseType: 'blob' }); }
 
   // ===== Config: Posiciones (línea base de la sede) =====
   posiciones(): Observable<Posicion[]> { return this.http.get<Posicion[]>(`${this.base}/config/posiciones`); }
@@ -77,10 +78,18 @@ export class ApiService {
   crearOla(codigo?: string): Observable<Ola> { return this.http.post<Ola>(`${this.base}/olas`, { codigo: codigo ?? null }); }
   ola(id: number): Observable<OlaDetail> { return this.http.get<OlaDetail>(`${this.base}/olas/${id}`); }
   cerrarOla(id: number): Observable<Ola> { return this.http.post<Ola>(`${this.base}/olas/${id}/cerrar`, {}); }
+  reabrirOla(id: number, password: string, pedidoIds: number[]): Observable<Ola> {
+    return this.http.post<Ola>(`${this.base}/olas/${id}/reabrir`, { password, pedidoIds });
+  }
   importarFacturas(olaId: number, file: File): Observable<ImportResultado> {
     const fd = new FormData();
     fd.append('file', file);
     return this.http.post<ImportResultado>(`${this.base}/olas/${olaId}/importar`, fd);
+  }
+  olaFacturasPdf(id: number, cantidad?: number): Observable<Blob> {
+    let params = new HttpParams();
+    if (cantidad != null) { params = params.set('cantidad', String(cantidad)); }
+    return this.http.get(`${this.base}/olas/${id}/facturas.pdf`, { params, responseType: 'blob' });
   }
 
   // ===== Pedidos (por sede) =====
@@ -111,6 +120,9 @@ export class ApiService {
   faltante(pedidoDetalleId: number, cantidadEncontrada?: number | null): Observable<PickResultado> {
     return this.http.post<PickResultado>(`${this.base}/pickeador/faltante`,
       { pedidoDetalleId, cantidadEncontrada: cantidadEncontrada ?? null });
+  }
+  deshacerPick(pedidoDetalleId: number): Observable<PickResultado> {
+    return this.http.post<PickResultado>(`${this.base}/pickeador/deshacer`, { pedidoDetalleId });
   }
 
   // ===== Pesaje (por sede) =====

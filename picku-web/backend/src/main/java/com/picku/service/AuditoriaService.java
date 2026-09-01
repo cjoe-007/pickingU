@@ -1,6 +1,7 @@
 package com.picku.service;
 
 import com.picku.domain.Auditoria;
+import com.picku.domain.Ola;
 import com.picku.domain.Pedido;
 import com.picku.domain.Perfil;
 import com.picku.domain.Sede;
@@ -51,6 +52,27 @@ public class AuditoriaService {
         a.setLineaId(lineaId);
         a.setEstadoNuevo(pedido.getEstado().name());
         a.setFaltantes(faltanteTexto);
+        auditoriaRepository.save(a);
+    }
+
+    public void deshacer(Usuario actor, Pedido pedido, String productoNombre) {
+        Auditoria a = pedidoBase(actor, "DESHACER", pedido);
+        a.setEstadoNuevo(pedido.getEstado().name());
+        a.setResultado(productoNombre);
+        auditoriaRepository.save(a);
+    }
+
+    public void olaCerrada(Usuario actor, Ola ola) {
+        Auditoria a = base(actor, "OLA_CERRADA");
+        a.setSedeId(ola.getSede().getId());
+        a.setResultado("Ola " + ola.getCodigo() + " cerrada automáticamente");
+        auditoriaRepository.save(a);
+    }
+
+    public void olaReabierta(Usuario actor, Ola ola, int pedidosReiniciados) {
+        Auditoria a = base(actor, "OLA_REABIERTA");
+        a.setSedeId(ola.getSede().getId());
+        a.setResultado("Ola " + ola.getCodigo() + " reabierta; " + pedidosReiniciados + " factura(s) a repickear");
         auditoriaRepository.save(a);
     }
 

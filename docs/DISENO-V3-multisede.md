@@ -170,6 +170,22 @@ Reglas: `usuario.empresa_id` nulo solo para SUPER_ADMIN. Config/operación acota
 
 ### ✅ PickU v3 COMPLETO (web F1–F6 + app Android).
 
+### Ajustes posteriores (2026-08-31)
+1. **Imprimir códigos de línea:** `LineaCodigosPdfService` + `GET /api/config/lineas/codigos.pdf` (Code128 por línea); botón **🖨️ Imprimir códigos** en Configuración → Líneas. En la app el pickeador escanea esa etiqueta (o teclea `LIN-<empresa>-<sede>-<n>`).
+2. **Productos no matriculados sí aparecen** en el wizard con posición **s/p** (antes se ocultaban); el pick y el estado del pedido se calculan sobre **todas** las líneas.
+3. **Deshacer pickeo:** `POST /api/pickeador/deshacer` (vuelve la línea a PENDIENTE) — disponible en cualquier momento salvo si el pedido ya está PESADO; botón **Deshacer** en web y app. Auditoría `DESHACER`.
+4. **Cierre automático de ola:** cuando todas las facturas de la ola quedan pickeadas (ninguna PENDIENTE/EN_PROCESO), la ola pasa a CERRADA sola. Auditoría `OLA_CERRADA`.
+
+### Ajustes posteriores (2, 2026-08-31)
+5. **Ola cerrada = bloqueada:** con la ola CERRADA el pickeador no puede escanear factura, pickear, marcar faltante ni deshacer (`PickeadorService.validarOlaAbierta`). Solo el admin la reabre.
+6. **Reabrir ola (ADMIN):** `POST /api/olas/{id}/reabrir` `{password, pedidoIds[]}` — re-confirma la **contraseña** del admin (`passwordEncoder.matches`), pone la ola ABIERTA y **reinicia a PENDIENTE** los pedidos elegidos (pickeador null, detalles en 0). Modal en la web con checkboxes + contraseña. Auditoría `OLA_REABIERTA`.
+7. **Imprimir códigos de factura:** `GET /api/olas/{id}/facturas.pdf?cantidad=N` (`FacturaBarcodesPdfService`, Code128 del nº de factura, primeras N); en la web, campo "¿cuántas?" + botón 🖨️ Facturas.
+8. **Un producto en una sola posición:** `MatriculaService` rechaza matricular un producto ya matriculado en otra posición; en la web el desplegable oculta los productos ya usados.
+
+### Ajustes posteriores (3, 2026-08-31)
+9. **Estado de pickeo del producto (`pickeable`):** migración `V6__producto_pickeable.sql` (`producto.pickeable` bool, def TRUE); checkbox "Se puede pickear" en Productos (+ columna en la tabla, + import Excel opcional). Un producto no pickeable: el pick lo rechaza, aparece atenuado como **NO PICKEABLE** en el wizard y **no cuenta** para completar el pedido (`PickeadorService.recomputarEstado` sobre los pickeables). WizardItem lleva `pickeable`.
+10. **App Android verificada:** se **regeneró el wrapper de Gradle** que faltaba (`gradlew`/`gradlew.bat`/`gradle-wrapper.jar`, Gradle 8.9) y la app **compila** (`./gradlew :app:assembleDebug` → `app-debug.apk`, ~43 MB). Aplicado el flag `pickeable` en la app (WizardItem + WizardScreen muestra "no pickeable").
+
 ---
 
 ## 11. Decisiones confirmadas (respuestas.txt, 2026-08-26)

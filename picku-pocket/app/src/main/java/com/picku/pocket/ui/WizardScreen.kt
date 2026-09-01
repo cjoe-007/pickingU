@@ -124,17 +124,32 @@ fun WizardScreen(
 
             LazyColumn(Modifier.weight(1f)) {
                 items(w?.items ?: emptyList()) { it2 ->
-                    ItemRow(it2, mostrarFaltante = !terminado) {
-                        scope.launch {
-                            try {
-                                repo.faltante(it2.pedidoDetalleId, null)
-                                info = "Marcado faltante: ${it2.nombre}"
-                                reload()
-                            } catch (e: Exception) {
-                                info = e.message ?: "Error al marcar faltante."
+                    ItemRow(
+                        item = it2,
+                        permitirFaltante = !terminado,
+                        onFaltante = {
+                            scope.launch {
+                                try {
+                                    repo.faltante(it2.pedidoDetalleId, null)
+                                    info = "Marcado faltante: ${it2.nombre}"
+                                    reload()
+                                } catch (e: Exception) {
+                                    info = e.message ?: "Error al marcar faltante."
+                                }
                             }
-                        }
-                    }
+                        },
+                        onDeshacer = {
+                            scope.launch {
+                                try {
+                                    repo.deshacer(it2.pedidoDetalleId)
+                                    info = "Deshecho: ${it2.nombre}"
+                                    reload()
+                                } catch (e: Exception) {
+                                    info = e.message ?: "Error al deshacer."
+                                }
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -142,27 +157,36 @@ fun WizardScreen(
 }
 
 @Composable
-private fun ItemRow(item: WizardItem, mostrarFaltante: Boolean, onFaltante: () -> Unit) {
+private fun ItemRow(
+    item: WizardItem,
+    permitirFaltante: Boolean,
+    onFaltante: () -> Unit,
+    onDeshacer: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                item.posicionNumero?.let { "Pos $it · ${item.nombre}" } ?: item.nombre,
+                item.posicionNumero?.let { "Pos $it · ${item.nombre}" } ?: "s/p · ${item.nombre}",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                "${item.codigoBarras} · ${item.cantidadPickeada}/${item.cantidad}",
+                "${item.codigoBarras} · ${item.cantidadPickeada}/${item.cantidad} · ${item.estado}",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        val pendiente = item.estado != "PICKEADO" && item.estado != "FALTANTE"
-        if (mostrarFaltante && pendiente) {
-            TextButton(onClick = onFaltante) { Text("Faltante") }
+        if (!item.pickeable) {
+            Text("no pickeable", style = MaterialTheme.typography.labelMedium)
         } else {
-            Text(item.estado, style = MaterialTheme.typography.labelMedium)
+            val conAvance = item.cantidadPickeada > 0 || item.estado == "PICKEADO" || item.estado == "FALTANTE"
+            if (conAvance) {
+                TextButton(onClick = onDeshacer) { Text("Deshacer") }
+            } else if (permitirFaltante) {
+                TextButton(onClick = onFaltante) { Text("Faltante") }
+            }
         }
     }
 }

@@ -135,6 +135,11 @@ public class ProductoService {
                     p.setAltoCm(numero(row, col.get("alto")));
                     p.setAnchoCm(numero(row, col.get("ancho")));
                     p.setLargoCm(numero(row, col.get("largo")));
+                    if (col.containsKey("pickeable")) {
+                        p.setPickeable(parseBool(texto(row, col.get("pickeable"))));
+                    } else if (nuevo) {
+                        p.setPickeable(true);
+                    }
                     p.recalcularVolumen();
                     productoRepository.save(p);
                     if (nuevo) { importados++; } else { actualizados++; }
@@ -164,6 +169,7 @@ public class ProductoService {
                 case "altocm", "alto" -> col.putIfAbsent("alto", c);
                 case "anchocm", "ancho" -> col.putIfAbsent("ancho", c);
                 case "largocm", "largo", "profundidad" -> col.putIfAbsent("largo", c);
+                case "pickeable", "pickea", "estadopickeo", "sepuedepickear" -> col.putIfAbsent("pickeable", c);
                 default -> { /* columna ignorada */ }
             }
         }
@@ -219,6 +225,7 @@ public class ProductoService {
         p.setAltoCm(req.altoCm());
         p.setAnchoCm(req.anchoCm());
         p.setLargoCm(req.largoCm());
+        p.setPickeable(req.pickeable() == null || req.pickeable());
         p.recalcularVolumen();
     }
 
@@ -228,6 +235,13 @@ public class ProductoService {
         if (t.startsWith("empaque") || t.equals("caja") || t.startsWith("emp")) { return TipoProducto.EMPAQUE; }
         if (t.startsWith("producto") || t.startsWith("prod") || t.startsWith("art")) { return TipoProducto.PRODUCTO; }
         throw new IllegalArgumentException("Tipo inválido: " + tipo + " (usa PRODUCTO o EMPAQUE).");
+    }
+
+    private boolean parseBool(String s) {
+        String t = norm(s);
+        if (t.isBlank()) { return true; }
+        return t.equals("si") || t.equals("true") || t.equals("1") || t.equals("x")
+                || t.equals("verdadero") || t.equals("yes");
     }
 
     private String norm(String s) {
@@ -240,6 +254,6 @@ public class ProductoService {
         return new ProductoResponse(
                 p.getId(), p.getCodigoBarras(), p.getNombre(), p.getTipo().name(),
                 p.getPesoGr(), p.getAltoCm(), p.getAnchoCm(), p.getLargoCm(),
-                p.getVolumenCm3(), p.isActivo());
+                p.getVolumenCm3(), p.isActivo(), p.isPickeable());
     }
 }

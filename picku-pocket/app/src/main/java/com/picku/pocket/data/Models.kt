@@ -44,6 +44,7 @@ data class WizardItem(
     val cantidadPickeada: Int,
     val estado: String,
     val posicionNumero: Int?,
+    val pickeable: Boolean = true,
 )
 
 data class WizardResponse(
@@ -60,6 +61,8 @@ data class WizardResponse(
 data class PickRequest(val pedidoId: Long, val codigoBarras: String)
 
 data class FaltanteRequest(val pedidoDetalleId: Long, val cantidadEncontrada: Int? = null)
+
+data class DeshacerRequest(val pedidoDetalleId: Long)
 
 data class PickResultado(
     val pedidoDetalleId: Long,

@@ -12,6 +12,8 @@ public interface MatriculaRepository extends JpaRepository<Matricula, Long> {
 
     Optional<Matricula> findByPosicionId(Long posicionId);
 
+    Optional<Matricula> findByPosicionLineaIdAndProductoId(Long lineaId, Long productoId);
+
     Optional<Matricula> findByIdAndPosicionLineaId(Long id, Long lineaId);
 
     boolean existsByProductoId(Long productoId);

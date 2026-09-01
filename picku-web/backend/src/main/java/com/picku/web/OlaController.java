@@ -7,7 +7,12 @@ import com.picku.web.dto.ImportResultado;
 import com.picku.web.dto.OlaCreateRequest;
 import com.picku.web.dto.OlaDetailResponse;
 import com.picku.web.dto.OlaResponse;
+import com.picku.web.dto.ReabrirOlaRequest;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -55,5 +60,25 @@ public class OlaController {
     public ImportResultado importar(@PathVariable Long id, @RequestParam("file") MultipartFile file,
                                     Authentication auth, HttpServletRequest request) {
         return olaService.importar(sedeActual.idRequerida(auth, request), empresaActual.usuario(auth), id, file);
+    }
+
+    /** Reabrir una ola cerrada: exclusivo del ADMIN, con re-confirmación de contraseña. */
+    @PostMapping("/{id}/reabrir")
+    @PreAuthorize("hasRole('ADMIN')")
+    public OlaResponse reabrir(@PathVariable Long id, @Valid @RequestBody ReabrirOlaRequest req,
+                               Authentication auth, HttpServletRequest request) {
+        return olaService.reabrir(sedeActual.idRequerida(auth, request), empresaActual.usuario(auth),
+                id, req.password(), req.pedidoIds());
+    }
+
+    @GetMapping("/{id}/facturas.pdf")
+    public ResponseEntity<byte[]> facturasPdf(@PathVariable Long id,
+                                              @RequestParam(required = false) Integer cantidad,
+                                              Authentication auth, HttpServletRequest request) {
+        byte[] pdf = olaService.pdfFacturas(sedeActual.idRequerida(auth, request), id, cantidad);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"facturas-ola-" + id + ".pdf\"")
+                .body(pdf);
     }
 }

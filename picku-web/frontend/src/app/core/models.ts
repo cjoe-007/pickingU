@@ -77,6 +77,7 @@ export interface Producto {
   largoCm: number | null;
   volumenCm3: number | null;
   activo: boolean;
+  pickeable: boolean;
 }
 
 export interface ProductoBody {
@@ -87,6 +88,7 @@ export interface ProductoBody {
   altoCm: number | null;
   anchoCm: number | null;
   largoCm: number | null;
+  pickeable: boolean;
 }
 
 export interface Matricula {
@@ -175,6 +177,7 @@ export interface WizardItem {
   cantidadPickeada: number;
   estado: string;
   posicionNumero: number | null;
+  pickeable: boolean;
 }
 
 export interface WizardResponse {

@@ -54,6 +54,10 @@ public class Producto {
     @Column(nullable = false)
     private boolean activo = true;
 
+    /** true: el pickeador puede pickearlo; false: no se pickea. */
+    @Column(nullable = false)
+    private boolean pickeable = true;
+
     @CreationTimestamp
     @Column(name = "creado_en", nullable = false, updatable = false)
     private OffsetDateTime creadoEn;

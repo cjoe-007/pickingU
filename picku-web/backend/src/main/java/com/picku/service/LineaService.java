@@ -24,13 +24,16 @@ public class LineaService {
     private final LineaRepository lineaRepository;
     private final PosicionRepository posicionRepository;
     private final SedeRepository sedeRepository;
+    private final LineaCodigosPdfService pdfService;
 
     public LineaService(LineaRepository lineaRepository,
                         PosicionRepository posicionRepository,
-                        SedeRepository sedeRepository) {
+                        SedeRepository sedeRepository,
+                        LineaCodigosPdfService pdfService) {
         this.lineaRepository = lineaRepository;
         this.posicionRepository = posicionRepository;
         this.sedeRepository = sedeRepository;
+        this.pdfService = pdfService;
     }
 
     @Transactional(readOnly = true)
@@ -105,5 +108,18 @@ public class LineaService {
             out.add(l.getCodigoBarras());
         }
         return out;
+    }
+
+    /** PDF imprimible con el código de barras (Code128) de cada línea de la sede. */
+    @Transactional(readOnly = true)
+    public byte[] pdfCodigos(Long sedeId) {
+        Sede sede = sedeRepository.findById(sedeId)
+                .orElseThrow(() -> new IllegalStateException("Sede no encontrada."));
+        List<Linea> lineas = lineaRepository.findBySedeIdOrderByNumero(sedeId);
+        if (lineas.isEmpty()) {
+            throw new IllegalArgumentException("La sede no tiene líneas. Genera las líneas primero.");
+        }
+        String titulo = sede.getEmpresa().getNombre() + " · " + sede.getNombre();
+        return pdfService.generar(titulo, lineas);
     }
 }
